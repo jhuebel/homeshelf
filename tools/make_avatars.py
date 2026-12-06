@@ -422,15 +422,16 @@ def shelf_line(p, x1, x2, y):
     p.rect(x1, y, x2 - x1, 12, CREAM, 6)
 
 
-def icon_a():
+def icon_a(lift=0):
+    """The six books on a shelf. lift moves the picture up, to leave room for the name."""
     img = icon_base(); p = Pen(img)
     books = [(GOLD, 52, 150), (BLUE, 42, 190), (CREAM, 58, 125), (GOLD, 46, 170), (BLUE, 54, 205), (ROSE, 42, 140)]
     x = 118
     for colour, w, h in books:
-        p.rect(x, 300 - h, w, h, colour, 7)
-        p.rect(x + 8, 300 - h + 22, w - 16, 7, INK, 3)
+        p.rect(x, 300 - lift - h, w, h, colour, 7)
+        p.rect(x + 8, 300 - lift - h + 22, w - 16, 7, INK, 3)
         x += w + 8
-    shelf_line(p, 90, 450, 298)
+    shelf_line(p, 90, 450, 298 - lift)
     return img
 
 
@@ -500,7 +501,12 @@ def make_icons():
 def make_appicon():
     from PIL import ImageFont
     images = ROOT / "src" / "images"
-    icon = icon_a().resize((W, H), Image.LANCZOS)
+    icon = icon_a(lift=34).resize((W, H), Image.LANCZOS)
+    # the app's name under the shelf, so the tile says what it is
+    draw = ImageDraw.Draw(icon)
+    name_font = ImageFont.load_default(size=62)
+    name_width = draw.textlength("Homeshelf", font=name_font)
+    draw.text(((W - name_width) / 2, 318), "Homeshelf", fill=CREAM, font=name_font)
     icon.save(images / "icon_focus_fhd.png")
     icon.resize((290, 218), Image.LANCZOS).save(images / "icon_focus_hd.png")
     # the SD tile is wider than tall: put the icon on a matching dark panel
