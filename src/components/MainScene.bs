@@ -9,6 +9,12 @@ sub init()
     m.api = CreateObject("roSGNode", "ApiTask")
     m.player = m.top.findNode("player")
     m.player.api = m.api
+    m.mini = m.top.findNode("mini")
+    m.mini.player = m.player
+    m.miniKeys = m.top.findNode("miniKeys")
+    m.player.observeFieldScoped("status", "updateMini")
+    m.exitTimer = m.top.findNode("exitTimer")
+    m.exitTimer.observeField("fire", "onExit")
     m.saved = invalid
     m.top.setFocus(true)
     restoreSession()
@@ -55,6 +61,7 @@ sub clearScreens()
     m.screens.removeChildrenIndex(m.screens.getChildCount(), 0)
     m.retryMenu.visible = false
     m.message.text = ""
+    updateMini()
 end sub
 
 sub showSignIn(notice as string)
@@ -77,11 +84,17 @@ end sub
 sub showHome(account as object)
     clearScreens()
     screen = m.screens.createChild("HomeScreen")
-    screen.observeField("signedOut", "onSignedOut")
+    screen.observeField("signedOut", "onSignOutRequested")
     screen.observeField("navigate", "onNavigate")
     screen.api = m.api
     screen.account = account
     screen.setFocus(true)
+end sub
+
+' Stop first, so the book's position is saved while we are still signed in.
+sub onSignOutRequested()
+    m.player.callFunc("stopBook", invalid)
+    sendRequest(m.api, "signOut", {}, "onSignedOut")
 end sub
 
 sub onSignedOut()
@@ -100,14 +113,20 @@ function pushScreen(kind as string) as object
     return screen
 end function
 
+function topScreen() as dynamic
+    count = m.screens.getChildCount()
+    if count = 0 then return invalid
+    return m.screens.getChild(count - 1)
+end function
+
 sub onScreenClosed(event as object)
     m.screens.removeChild(event.getRoSGNode())
-    count = m.screens.getChildCount()
-    if count = 0 then return
-    screen = m.screens.getChild(count - 1)
+    screen = topScreen()
+    if screen = invalid then return
     screen.visible = true
     screen.setFocus(true)
     screen.callFunc("refresh", invalid)
+    updateMini()
 end sub
 
 sub onNavigate(event as object)
@@ -123,9 +142,108 @@ sub onNavigate(event as object)
         screen.params = target
         screen.setFocus(true)
     else if target.screen = "play"
-        screen = pushScreen("NowPlayingScreen")
-        screen.player = m.player
-        screen.setFocus(true)
-        m.player.callFunc("start", target)
+        status = m.player.status
+        ' resuming the book that is already loaded must not restart it
+        same = playerActive() and status.itemId = target.itemId and status.state <> "error" and status.state <> "finished"
+        openPlayer()
+        if not (same and target.resumeAt < 0) then m.player.callFunc("start", target)
     end if
+    updateMini()
+end sub
+
+' ---- playing while browsing
+
+function playerActive() as boolean
+    status = m.player.status
+    if status = invalid or status.state = invalid then return false
+    return status.state <> "idle"
+end function
+
+sub openPlayer()
+    screen = pushScreen("NowPlayingScreen")
+    screen.player = m.player
+    screen.setFocus(true)
+    updateMini()
+end sub
+
+sub updateMini()
+    screen = topScreen()
+    show = playerActive() and screen <> invalid
+    if show then show = screen.subtype() <> "NowPlayingScreen" and screen.subtype() <> "SignInScreen"
+    m.mini.visible = show
+    ' never leave focus on a panel that has gone away
+    if not show and m.miniKeys.hasFocus()
+        leaveMini()
+    end if
+end sub
+
+sub leaveMini()
+    m.mini.highlighted = false
+    screen = topScreen()
+    if screen <> invalid then screen.setFocus(true)
+end sub
+
+' Keys reach here only when the screen on top did not use them.
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if m.mini.visible
+        if m.miniKeys.hasFocus()
+            if key = "OK"
+                m.mini.highlighted = false
+                openPlayer()
+                return true
+            else if key = "down" or key = "back"
+                leaveMini()
+                return true
+            end if
+        else if key = "up"
+            m.mini.highlighted = true
+            m.miniKeys.setFocus(true)
+            return true
+        end if
+        if key = "play"
+            m.player.callFunc("togglePause", invalid)
+            return true
+        else if key = "replay"
+            m.mini.highlighted = false
+            openPlayer()
+            return true
+        end if
+    end if
+    ' leaving the app ends playback, so ask while a book is audible
+    if key = "back" and playerActive()
+        if m.player.status.state = "paused" or m.player.status.state = "finished" or m.player.status.state = "error"
+            stopAndExit()
+        else
+            confirmExit()
+        end if
+        return true
+    end if
+    return false
+end function
+
+sub confirmExit()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Leave ABSRock?")
+    dialog.message = [tr("Playback will stop.")]
+    dialog.buttons = [tr("Keep listening"), tr("Leave")]
+    dialog.observeField("buttonSelected", "onExitChoice")
+    m.top.dialog = dialog
+end sub
+
+sub onExitChoice(event as object)
+    dialog = event.getRoSGNode()
+    leave = dialog.buttonSelected = 1
+    dialog.close = true
+    if leave then stopAndExit()
+end sub
+
+' Give the request that saves the position a moment to be sent before closing.
+sub stopAndExit()
+    m.player.callFunc("stopBook", invalid)
+    m.exitTimer.control = "start"
+end sub
+
+sub onExit()
+    m.top.exitRequested = true
 end sub

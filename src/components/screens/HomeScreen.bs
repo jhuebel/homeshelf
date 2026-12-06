@@ -178,7 +178,7 @@ sub activate(action as string)
         m.picker.visible = true
         m.pickerList.setFocus(true)
     else
-        sendRequest(m.top.api, "signOut", {}, "onSignedOut")
+        m.top.signedOut = true
     end if
 end sub
 
@@ -190,10 +190,6 @@ sub onLibraryPicked()
     m.menuKeys.setFocus(true)
     sendRequest(m.top.api, "setLibrary", { "libraryId": library.id }, "")
     useLibrary(library)
-end sub
-
-sub onSignedOut()
-    m.top.signedOut = true
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

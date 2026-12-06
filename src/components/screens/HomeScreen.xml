@@ -9,8 +9,8 @@
   </interface>
   <children>
     <Group id="menuKeys" focusable="true" />
-    <Label id="heading" translation="[80,50]" width="1760" font="font:LargeBoldSystemFont" />
-    <Label id="server" translation="[80,50]" width="1760" horizAlign="right" font="font:SmallestSystemFont" />
+    <Label id="heading" translation="[80,50]" width="600" font="font:LargeBoldSystemFont" />
+    <Label id="server" translation="[80,62]" width="1140" horizAlign="right" font="font:SmallestSystemFont" />
     <Group id="menu" translation="[80,130]" />
     <Label id="status" translation="[80,520]" width="1760" horizAlign="center" wrap="true" maxLines="2" />
     <RowList
@@ -28,8 +28,8 @@
       rowFocusAnimationStyle="floatingFocus" />
     <Group id="picker" visible="false">
       <Rectangle translation="[960,0]" width="960" height="1080" color="0x181824F8" />
-      <Label id="pickerHeading" translation="[1040,100]" font="font:LargeBoldSystemFont" />
-      <LabelList id="pickerList" translation="[1040,200]" itemSize="[800,64]" numRows="10" />
+      <Label id="pickerHeading" translation="[1040,220]" font="font:LargeBoldSystemFont" />
+      <LabelList id="pickerList" translation="[1040,300]" itemSize="[800,64]" numRows="9" />
     </Group>
   </children>
 </component>

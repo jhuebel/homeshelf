@@ -6,6 +6,9 @@
   <children>
     <PlayerController id="player" />
     <Group id="screens" />
+    <MiniPlayer id="mini" translation="[1260,30]" visible="false" />
+    <Group id="miniKeys" focusable="true" />
+    <Timer id="exitTimer" duration="1" />
     <Label id="message" translation="[160,440]" width="1600" horizAlign="center" wrap="true" maxLines="3" />
     <LabelList id="retryMenu" translation="[710,620]" itemSize="[500,64]" visible="false" />
   </children>

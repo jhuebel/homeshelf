@@ -81,6 +81,7 @@ sub stopBook(unused as dynamic)
     m.generation = m.generation + 1
     m.session = invalid
     resetBook()
+    m.top.book = {}
     publish()
 end sub
 
@@ -319,5 +320,5 @@ sub onTick()
 end sub
 
 sub publish()
-    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error }
+    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId }
 end sub

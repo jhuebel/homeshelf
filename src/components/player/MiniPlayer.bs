@@ -1,0 +1,60 @@
+' Small panel in the top-right corner of the browsing screens while a book is loaded.
+import "pkg:/source/lib/Playback.bs"
+
+sub init()
+    for each id in ["edge", "background", "cover", "title", "detail", "bar", "hint"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+    paintFocus()
+end sub
+
+sub onPlayer()
+    ' scoped, so that other components can stop watching without affecting this one
+    m.top.player.observeFieldScoped("book", "onBook")
+    m.top.player.observeFieldScoped("status", "onStatus")
+end sub
+
+sub onBook()
+    book = m.top.player.book
+    if book.title = invalid
+        m.title.text = ""
+        m.cover.uri = ""
+        return
+    end if
+    m.title.text = book.title
+    m.cover.uri = book.coverUrl
+end sub
+
+sub onStatus()
+    status = m.top.player.status
+    fraction = 0
+    if status.duration > 0 then fraction = status.time / status.duration
+    if fraction > 1 then fraction = 1
+    m.bar.width = Int(428 * fraction)
+
+    text = playback.formatTime(status.time) + " / " + playback.formatTime(status.duration)
+    if status.state = "paused"
+        text = tr("Paused") + "   -   " + text
+    else if status.state = "loading"
+        text = tr("Loading...") + "   -   " + text
+    else if status.state = "finished"
+        text = tr("Finished")
+    else if status.state = "error"
+        text = tr("Playback stopped by an error.")
+    end if
+    m.detail.text = text
+end sub
+
+sub paintFocus()
+    if m.top.highlighted
+        m.edge.color = "0xFFD54FFF"
+        m.background.color = "0x34344AFF"
+        m.hint.text = tr("OK: open    Down: back")
+    else
+        m.edge.color = "0x606070FF"
+        m.background.color = "0x181824FF"
+        m.hint.text = tr("Play: pause    Replay: open")
+    end if
+end sub

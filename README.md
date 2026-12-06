@@ -1,6 +1,6 @@
 # ABSRock
 
-Audiobookshelf audiobook player for Roku. Currently at milestone 3: browsing.
+Audiobookshelf audiobook player for Roku. Currently at milestone 4: browse while playing.
 Needs Audiobookshelf 2.26.0 or newer.
 
 ## Build and run
@@ -19,7 +19,11 @@ A deployed development build is pre-filled with the server addresses and user na
 | Left, Instant replay / Right | back 10 s / forward 30 s |
 | Rewind / Fast forward | previous / next chapter |
 | Down | chapter list |
-| Back | stop and return to the book list |
+| Up, then OK | stop playback |
+| Back | keep playing and go back to browsing |
+
+While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses, **Instant replay**
+opens the player, and **Up** past the top selects the mini player (top right).
 
 ## Device tests (milestone 0, in `spike/`)
 Results are in `docs/device-findings.md`.

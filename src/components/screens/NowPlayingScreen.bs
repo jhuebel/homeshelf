@@ -2,17 +2,19 @@ import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Messages.bs"
 
 sub init()
-    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "chapterPanel", "chapterList"]
+    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "stop", "chapterPanel", "chapterList"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
-    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapter list    Back: stop")
+    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapters    Up: stop    Back: browse")
     m.top.findNode("chapterHeading").text = tr("Chapters")
     m.chapterList.observeField("itemSelected", "onChapterSelected")
     m.chapters = []
     m.keys = m.top.findNode("keys")
     m.sincePick = invalid
+    m.onStop = false
+    paintStop()
     m.top.observeField("focusedChild", "onFocus")
 end sub
 
@@ -21,12 +23,28 @@ sub onFocus()
 end sub
 
 sub onPlayer()
-    m.top.player.observeField("book", "onBook")
-    m.top.player.observeField("status", "onStatus")
+    player = m.top.player
+    player.observeFieldScoped("book", "onBook")
+    player.observeFieldScoped("status", "onStatus")
+    ' the player may already be part way through a book
+    if player.book <> invalid and player.book.title <> invalid then onBook()
+    if player.status <> invalid and player.status.state <> invalid then onStatus()
+end sub
+
+sub paintStop()
+    if m.onStop
+        m.stop.text = tr("Stop playback  -  press OK")
+        m.stop.color = "0xFFD54FFF"
+    else
+        m.stop.text = tr("Stop playback")
+        m.stop.color = "0x9090A0FF"
+    end if
 end sub
 
 sub onBook()
     book = m.top.player.book
+    ' empty between books
+    if book.title = invalid then return
     m.title.text = book.title
     m.author.text = book.author
     m.cover.uri = book.coverUrl
@@ -40,6 +58,7 @@ end sub
 
 sub onStatus()
     status = m.top.player.status
+    if status.state = "idle" then return
     index = playback.chapterIndex(m.chapters, status.time)
     ' some books have chapters that stop early; past the last one, show the whole book
     if index >= 0 and status.time > m.chapters[index]["end"] + 1 then index = -1
@@ -113,6 +132,19 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     player = m.top.player
+    if m.onStop
+        if key = "OK"
+            leave()
+            player.callFunc("stopBook", invalid)
+            m.top.closed = true
+        else if key = "down" or key = "back"
+            m.onStop = false
+            paintStop()
+        else if key = "play"
+            player.callFunc("togglePause", invalid)
+        end if
+        return true
+    end if
     if key = "OK" or key = "play"
         player.callFunc("togglePause", invalid)
     else if key = "left" or key = "replay"
@@ -126,13 +158,20 @@ function onKeyEvent(key as string, press as boolean) as boolean
         player.callFunc("seekTo", playback.previousChapterStart(m.chapters, player.status.time))
     else if key = "down"
         showChapters()
+    else if key = "up"
+        m.onStop = true
+        paintStop()
     else if key = "back"
-        player.unobserveField("book")
-        player.unobserveField("status")
-        player.callFunc("stopBook", invalid)
+        ' keep playing; only stop watching
+        leave()
         m.top.closed = true
     else
         return false
     end if
     return true
 end function
+
+sub leave()
+    m.top.player.unobserveFieldScoped("book")
+    m.top.player.unobserveFieldScoped("status")
+end sub

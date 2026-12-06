@@ -7,6 +7,7 @@
   <children>
     <!-- holds focus so remote keys reach this screen; focus cannot be handed back to the screen itself -->
     <Group id="keys" focusable="true" />
+    <Label id="stop" translation="[160,90]" width="520" font="font:MediumSystemFont" color="0x9090A0FF" />
     <Poster id="cover" translation="[160,200]" width="520" height="520" loadDisplayMode="scaleToFit" />
     <Label id="title" translation="[760,200]" width="1000" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
     <Label id="author" translation="[760,340]" width="1000" />
