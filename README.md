@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/images/icon_focus_fhd.png" alt="Homeshelf app icon: six coloured books on a shelf" width="320">
+  <img src="docs/homeshelf-icon.png" alt="Homeshelf app icon: six coloured books on a shelf, with the name Homeshelf below" width="320">
 </p>
 
 An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook player for Roku.

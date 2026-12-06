@@ -508,6 +508,9 @@ def make_appicon():
     name_width = draw.textlength("Homeshelf", font=name_font)
     draw.text(((W - name_width) / 2, 318), "Homeshelf", fill=CREAM, font=name_font)
     icon.save(images / "icon_focus_fhd.png")
+    # the README shows this copy; GitHub caches README pictures by address, so if the icon
+    # changes, give the copy a new file name and update the README to match
+    icon.save(ROOT / "docs" / "homeshelf-icon.png")
     icon.resize((290, 218), Image.LANCZOS).save(images / "icon_focus_hd.png")
     # the SD tile is wider than tall: put the icon on a matching dark panel
     sd = Image.new("RGB", (246, 140), (14, 14, 18))
