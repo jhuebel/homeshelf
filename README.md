@@ -18,6 +18,10 @@ Browse your library and listen from the couch, with your progress kept in sync w
 - Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
 - Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
   collections and search, with covers, descriptions and your progress.
+- **Your stats** (in the sidebar, under your name) shows the listening stats Audiobookshelf keeps for you:
+  your streak, days listened and total time, the last seven days drawn as books on a shelf, the
+  week's figures and your recent sessions. It was inspired by the Your Stats page in
+  [ABSTV](https://github.com/thedavidhoffman/abs-tv-roku), another Roku app for Audiobookshelf.
 - Smart rewind when you resume after a pause, an "Up next" prompt for the next book in a series, and progress and finished marks on book covers.
 - Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position
   saved to the server as you listen, and again whenever you pause. Keep browsing while a book plays.
@@ -28,7 +32,7 @@ Browse your library and listen from the couch, with your progress kept in sync w
 | | |
 |---|---|
 | ![Home](docs/screenshots/home.jpg) | ![Sidebar](docs/screenshots/sidebar.jpg) |
-| **Home**: details of the highlighted book above your shelves | **Sidebar**: libraries, browsing and account (press Left) |
+| **Home**: details of the highlighted book above your shelves | **Sidebar**: libraries, browsing, your stats and account (press Left) |
 | ![Book details](docs/screenshots/details.jpg) | ![Player](docs/screenshots/player.jpg) |
 | **Book details** with resume or start over | **Player**: chapters, speed, sleep timer and bookmarks |
 | ![Series](docs/screenshots/series.jpg) | ![Search](docs/screenshots/search.jpg) |
@@ -37,8 +41,8 @@ Browse your library and listen from the couch, with your progress kept in sync w
 | **Keep browsing** while a book plays | **Who is listening?** with a picture and optional PIN for each user |
 | ![Sign in](docs/screenshots/sign-in.jpg) | ![Remove user](docs/screenshots/remove-user.jpg) |
 | **Sign in** (Add user) with the server, user name and password | **Remove a user** by pressing * on them |
-| ![Switch user](docs/screenshots/switch-user.jpg) | |
-| **Switch user** while a book plays: it stops and your place is saved | |
+| ![Switch user](docs/screenshots/switch-user.jpg) | ![Your stats](docs/screenshots/stats.jpg) |
+| **Switch user** while a book plays: it stops and your place is saved | **Your stats**: streak, the week as books on a shelf, and recent sessions |
 
 User names and servers in the screenshots are examples, and the book covers belong to their respective owners.
 
