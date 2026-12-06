@@ -488,7 +488,9 @@ sub updateMini()
 end sub
 
 ' The time shows in the top right of every screen that does not draw its own: the player has
-' one, and the sign-in and user screens have none. It steps left to make room for the mini player.
+' one, and the sign-in and user screens have none. It never moves; the mini player goes
+' beside it, or to the lower left on the screens with a panel on the left, where the right
+' side is full.
 sub showClock(screen as dynamic)
     visible = screen <> invalid
     if visible
@@ -496,7 +498,11 @@ sub showClock(screen as dynamic)
         visible = kind <> "NowPlayingScreen" and kind <> "SignInScreen" and kind <> "UsersScreen" and kind <> "AvatarScreen"
     end if
     m.clock.visible = visible
-    if m.mini.visible then m.clock.translation = [1070, 56] else m.clock.translation = [1680, 56]
+    m.mini.translation = [1060, 30]
+    if screen <> invalid
+        kind = screen.subtype()
+        if kind = "StatsScreen" or kind = "SettingsScreen" then m.mini.translation = [110, 880]
+    end if
 end sub
 
 sub leaveMini()
