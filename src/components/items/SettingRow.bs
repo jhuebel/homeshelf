@@ -38,6 +38,13 @@ sub drawPreview(layout as string, columns as integer)
                 cell.color = "0x4A5A78FF"
             end for
         end for
+    else if layout = "avatar"
+        picture = m.preview.createChild("Poster")
+        picture.uri = m.top.itemContent.avatarUri
+        picture.width = 64
+        picture.height = 64
+        picture.translation = [56, 0]
+        picture.loadDisplayMode = "scaleToFill"
     else if layout = "list"
         for row = 0 to 2
             bar = m.preview.createChild("Rectangle")

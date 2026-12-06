@@ -1,0 +1,35 @@
+' What the sidebar lists. Kept apart from the screen code so it can be tested.
+namespace menu
+
+    ' Sections of { title, entries: [{ action, title, current, ... }] }.
+    ' - Library: only when there are several libraries; one row naming the current library,
+    '   marked with an arrow because choosing it opens a list of the others.
+    ' - Browse: the places to go in the current library.
+    ' - The user: their stats and settings, and ways to switch user or sign out.
+    ' current is the browse entry to start on ("home", "all", "series" and so on).
+    function sections(libraries as dynamic, libraryId as string, current as string, username as string) as object
+        result = []
+        if libraries <> invalid and libraries.count() > 0
+            if libraries.count() > 1
+                name = libraries[0].name
+                for each library in libraries
+                    if library.id = libraryId then name = library.name
+                end for
+                result.push({ "title": tr("Library"), "entries": [{ "action": "pickLibrary", "title": name, "current": true, "chevron": true }] })
+            end if
+            entries = []
+            for each item in [["home", tr("Home")], ["all", tr("All books")], ["series", tr("Series")], ["authors", tr("Authors")], ["collections", tr("Collections")], ["search", tr("Search")]]
+                entries.push({ "action": item[0], "title": item[1], "current": item[0] = current })
+            end for
+            result.push({ "title": tr("Browse"), "entries": entries })
+        end if
+        result.push({ "title": username, "entries": [
+            { "action": "stats", "title": tr("Your stats") },
+            { "action": "settings", "title": tr("Settings") },
+            { "action": "switch", "title": tr("Switch user") },
+            { "action": "signout", "title": tr("Sign out") }
+        ] })
+        return result
+    end function
+
+end namespace

@@ -163,6 +163,7 @@ sub onScreenClosed(event as object)
     if screen = invalid then return
     screen.visible = true
     screen.setFocus(true)
+    refreshSettingsScreen()
     screen.callFunc("refresh", invalid)
     updateMini()
 end sub
@@ -373,6 +374,19 @@ sub onToggled(event as object)
     if screen <> invalid then screen.callFunc("refresh", invalid)
 end sub
 
+'' Picture and PIN are chosen from the settings screen; the account code does the rest.
+sub onSettingsAction(event as object)
+    accountAction(event.getData())
+end sub
+
+' The settings screen shows the user's picture and whether they have a PIN.
+sub refreshSettingsScreen()
+    screen = topScreen()
+    if screen = invalid or screen.subtype() <> "SettingsScreen" then return
+    screen.avatar = m.account.avatar
+    screen.hasPin = m.account.hasPin
+end sub
+
 ' Keep the copy of the settings that new screens are given up to date.
 sub onSettingChanged(event as object)
     change = event.getData()
@@ -411,7 +425,10 @@ sub navigate(target as object)
         screen.api = m.api
         screen.username = m.account.username
         screen.settings = m.account.settings
+        screen.avatar = m.account.avatar
+        screen.hasPin = m.account.hasPin
         screen.observeField("changed", "onSettingChanged")
+        screen.observeField("action", "onSettingsAction")
         screen.setFocus(true)
     else if target.screen = "stats"
         screen = pushScreen("StatsScreen")
