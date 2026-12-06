@@ -2,15 +2,17 @@ import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Messages.bs"
 
 sub init()
-    m.top.findNode("heading").text = tr("Sign in to Audiobookshelf")
+    m.top.findNode("heading").text = tr("Sign in")
+    m.top.findNode("brand").text = "Homeshelf"
+    m.top.findNode("tagline").text = tr("Your Audiobookshelf library, on the big screen")
     m.form = m.top.findNode("form")
     m.status = m.top.findNode("status")
     m.warning = m.top.findNode("warning")
     m.fields = [
-        { key: "remoteUrl", label: tr("Server address (HTTPS)"), secret: false },
-        { key: "localUrl", label: tr("Home network address (optional)"), secret: false },
-        { key: "username", label: tr("User name"), secret: false },
-        { key: "password", label: tr("Password"), secret: true }
+        { key: "remoteUrl", label: tr("Server address (HTTPS)"), hint: "https://books.example.com", secret: false },
+        { key: "localUrl", label: tr("Home network address (optional)"), hint: "http://192.168.1.20:13378", secret: false },
+        { key: "username", label: tr("User name"), hint: tr("Your Audiobookshelf user name"), secret: false },
+        { key: "password", label: tr("Password"), hint: tr("Your Audiobookshelf password"), secret: true }
     ]
     m.values = { "remoteUrl": "", "localUrl": "", "username": "", "password": "" }
     m.busy = false
@@ -50,10 +52,20 @@ sub render()
     content = CreateObject("roSGNode", "ContentNode")
     for each field in m.fields
         value = m.values[field.key]
-        if field.secret then value = String(value.len(), "*")
-        content.createChild("ContentNode").title = field.label + ":  " + value
+        empty = value = ""
+        if empty
+            value = field.hint
+        else if field.secret
+            value = String(value.len(), "*")
+        end if
+        row = content.createChild("ContentNode")
+        row.addFields({ "isButton": false, "isEmpty": empty })
+        row.title = field.label
+        row.description = value
     end for
-    content.createChild("ContentNode").title = tr("Sign in")
+    button = content.createChild("ContentNode")
+    button.addFields({ "isButton": true, "isEmpty": false })
+    button.title = tr("Sign in")
     focused = m.form.itemFocused
     m.form.content = content
     if focused > 0 then m.form.jumpToItem = focused

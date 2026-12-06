@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SignInField" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="focusPercent" type="float" onChange="onFocusChange" />
+  </interface>
+  <children>
+    <Rectangle id="back" width="874" height="104" color="0x181824FF" />
+    <Rectangle id="bar" width="8" height="104" color="0xFFD54FFF" visible="false" />
+    <Label id="label" translation="[32,14]" width="810" height="32" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <Label id="value" translation="[32,46]" width="810" height="44" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Label id="action" width="874" height="104" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0x101014FF" visible="false" />
+  </children>
+</component>

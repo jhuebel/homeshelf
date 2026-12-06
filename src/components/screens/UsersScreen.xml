@@ -5,6 +5,7 @@
     <!-- true when opened over another screen, so Back returns to it -->
     <field id="cancellable" type="boolean" />
     <field id="picked" type="assocarray" alwaysNotify="true" />
+    <field id="removeRequested" type="assocarray" alwaysNotify="true" />
     <field id="closed" type="boolean" alwaysNotify="true" />
     <field id="loaded" type="boolean" alwaysNotify="true" />
     <function name="refresh" />

@@ -69,6 +69,7 @@ sub onMoved()
         text = server
         if user.current then text = tr("Signed in") + "   -   " + text
         if user.hasPin then text = text + "   -   " + tr("PIN protected")
+        text = text + "   -   " + tr("Press * to remove")
         m.status.text = text
     end if
 end sub
@@ -98,6 +99,13 @@ sub onSelected()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options"
+        focused = m.list.rowItemFocused
+        if focused <> invalid and focused.count() >= 2 and focused[1] < m.users.count()
+            m.top.removeRequested = m.users[focused[1]]
+        end if
+        return true
+    end if
     if press and key = "back" and m.top.cancellable
         m.top.closed = true
         return true

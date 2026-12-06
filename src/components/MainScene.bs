@@ -417,6 +417,13 @@ function playerActive() as boolean
     return status.state <> "idle"
 end function
 
+' Audio is coming out, or about to. A paused book has already synced its place.
+function playerPlaying() as boolean
+    status = m.player.status
+    if status = invalid or status.state = invalid then return false
+    return status.state = "playing" or status.state = "loading"
+end function
+
 sub openPlayer()
     screen = pushScreen("NowPlayingScreen")
     screen.api = m.api

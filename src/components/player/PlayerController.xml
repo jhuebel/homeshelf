@@ -13,6 +13,7 @@
     <function name="skip" />
     <function name="seekTo" />
     <function name="stopBook" />
+    <function name="discardBook" />
     <function name="setSpeed" />
     <function name="setSleep" />
   </interface>

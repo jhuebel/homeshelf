@@ -88,6 +88,8 @@ sub togglePause(unused as dynamic)
     else if m.state = "playing"
         m.wantPaused = true
         m.video.control = "pause"
+        ' nothing syncs while paused, so send the exact place now
+        sync()
     end if
 end sub
 
@@ -124,6 +126,7 @@ sub sleepNow()
     m.sleepLeft = 0
     m.wantPaused = true
     if m.video <> invalid then m.video.control = "pause"
+    sync()
 end sub
 
 sub seekTo(time as float)
@@ -147,6 +150,17 @@ end sub
 
 sub stopBook(unused as dynamic)
     closeSession()
+    removeVideo()
+    m.tick.control = "stop"
+    m.generation = m.generation + 1
+    m.session = invalid
+    resetBook()
+    m.top.book = {}
+    publish()
+end sub
+
+' Stop without telling the server where the book got to, for when its user is being removed.
+sub discardBook(unused as dynamic)
     removeVideo()
     m.tick.control = "stop"
     m.generation = m.generation + 1

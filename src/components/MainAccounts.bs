@@ -7,6 +7,7 @@ sub showUsers()
     clearScreens()
     screen = m.screens.createChild("UsersScreen")
     screen.observeField("picked", "onUserPicked")
+    screen.observeField("removeRequested", "onRemoveRequested")
     screen.api = m.api
     screen.setFocus(true)
 end sub
@@ -39,10 +40,41 @@ sub onDialogClosed(event as object)
 end sub
 
 sub accountAction(action as string)
+    if (action = "switch" or action = "signout") and playerPlaying()
+        confirmStop(action)
+        return
+    end if
+    runAccountAction(action)
+end sub
+
+' Switching user and signing out both end the listening, so a playing book is stopped first.
+sub confirmStop(action as string)
+    m.stopAction = action
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    if action = "signout" then dialog.title = tr("Sign out?") else dialog.title = tr("Switch user?")
+    dialog.message = [tr("The book that is playing will stop. Your place in it is saved.")]
+    if action = "signout" then yes = tr("Sign out") else yes = tr("Switch user")
+    dialog.buttons = [yes, tr("Keep listening")]
+    dialog.observeField("buttonSelected", "onStopButton")
+    openDialog(dialog)
+end sub
+
+sub onStopButton(event as object)
+    dialog = event.getRoSGNode()
+    agreed = dialog.buttonSelected = 0
+    dialog.close = true
+    if not agreed then return
+    ' saves the position on the server. Signing out stops it again later, which does nothing.
+    m.player.callFunc("stopBook", invalid)
+    runAccountAction(m.stopAction)
+end sub
+
+sub runAccountAction(action as string)
     if action = "switch"
         screen = pushScreen("UsersScreen")
         screen.cancellable = true
         screen.observeField("picked", "onUserPicked")
+        screen.observeField("removeRequested", "onRemoveRequested")
         screen.api = m.api
         screen.setFocus(true)
         updateMini()
@@ -271,6 +303,51 @@ sub onPinReset(event as object)
     end if
     switchTo("")
     m.offerPin = true
+end sub
+
+' ---- remove a user from the list (no PIN needed: it only forgets the sign-in on this Roku)
+
+sub onRemoveRequested(event as object)
+    user = event.getData()
+    m.removeId = user.id
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Remove user")
+    dialog.message = [tr("Remove") + " " + user.username + " " + tr("from this Roku? They will need to sign in again.")]
+    dialog.buttons = [tr("Remove"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onRemoveButton")
+    openDialog(dialog)
+end sub
+
+sub onRemoveButton(event as object)
+    dialog = event.getRoSGNode()
+    remove = dialog.buttonSelected = 0
+    dialog.close = true
+    if not remove then return
+    ' a paused book of the removed user is dropped without saving: its place was synced when it paused
+    if m.account <> invalid and m.account.id = m.removeId then m.player.callFunc("discardBook", invalid)
+    sendRequest(m.api, "removeUser", { "id": m.removeId }, "onUserRemoved")
+end sub
+
+sub onUserRemoved(event as object)
+    response = event.getData()
+    if not response.ok
+        showNotice(messages.forError(response.error))
+        return
+    end if
+    if response.data.wasCurrent
+        m.saved = invalid
+        m.account = invalid
+        if response.data.remaining > 0
+            showUsers()
+        else
+            showSignIn("")
+        end if
+    else if response.data.remaining = 0
+        showSignIn("")
+    else
+        screen = topScreen()
+        if screen <> invalid and screen.subtype() = "UsersScreen" then screen.callFunc("refresh", invalid)
+    end if
 end sub
 
 ' ---- sign out

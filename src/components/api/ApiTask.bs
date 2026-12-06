@@ -38,6 +38,7 @@ function handle(op as string, params as object) as object
     if op = "signIn" then return signIn(params)
     if op = "signOut" then return signOut(params)
     if op = "listUsers" then return listUsers()
+    if op = "removeUser" then return removeUser(params.id)
     if op = "activate" then return activate(params.id, params.pin)
     if op = "checkPin" then return checkPin(params.id, params.pin)
     if op = "setPin" then return setPin(params)
@@ -321,6 +322,24 @@ function signOut(params as object) as object
     m.accessToken = ""
     m.baseUrl = ""
     return success({ "remaining": accounts.load().accounts.count() })
+end function
+
+' Forget a saved user, with or without a PIN. Nothing is deleted on the server. The server
+' session of anyone but the current user is left to expire, since it may not be reachable.
+function removeUser(id as string) as object
+    wasCurrent = m.account <> invalid and m.account.id = id
+    if wasCurrent
+        if m.baseUrl <> "" and m.account.refreshToken <> ""
+            http("POST", m.baseUrl + "/logout", { "x-refresh-token": m.account.refreshToken }, "", 8000)
+        end if
+        m.account = invalid
+        m.accessToken = ""
+        m.baseUrl = ""
+    end if
+    data = accounts.load()
+    accounts.remove(data, id)
+    if not accounts.save(data) then return failure("storage")
+    return success({ "remaining": data.accounts.count(), "wasCurrent": wasCurrent })
 end function
 
 ' ---- helpers
