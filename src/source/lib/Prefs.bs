@@ -1,0 +1,71 @@
+' The settings that follow a user: how the library is laid out. Stored on the account, so each
+' person on a shared Roku keeps their own. JSON keys are quoted so their case survives.
+namespace prefs
+
+    function defaults() as object
+        return { "libraryView": "grid", "gridColumns": 6 }
+    end function
+
+    ' True for a setting that exists and a value it accepts.
+    function isValid(key as string, value as dynamic) as boolean
+        ' comparing a string with a number is an error in BrightScript, so check the type first
+        kind = type(value)
+        isText = kind = "String" or kind = "roString"
+        isNumber = kind = "Integer" or kind = "roInt" or kind = "roInteger"
+        if key = "libraryView" then return isText and (value = "grid" or value = "list")
+        if key = "gridColumns" then return isNumber and (value = 4 or value = 5 or value = 6)
+        return false
+    end function
+
+    ' The user's settings with a default for anything unset or not understood.
+    function of(account as dynamic) as object
+        result = prefs.defaults()
+        if account = invalid or account.settings = invalid then return result
+        for each key in result
+            if account.settings[key] <> invalid and prefs.isValid(key, account.settings[key]) then result[key] = account.settings[key]
+        end for
+        return result
+    end function
+
+end namespace
+
+' Settings that belong to the Roku and are shared by everyone who uses it.
+namespace device
+
+    ' How long without a button press before the screensaver may start, in minutes. 0 is off.
+    function defaults() as object
+        return { "screensaverMinutes": 5 }
+    end function
+
+    function choices() as object
+        return [0, 1, 5, 15, 30]
+    end function
+
+    function isValid(key as string, value as dynamic) as boolean
+        kind = type(value)
+        if kind <> "Integer" and kind <> "roInt" and kind <> "roInteger" then return false
+        if key <> "screensaverMinutes" then return false
+        for each choice in device.choices()
+            if choice = value then return true
+        end for
+        return false
+    end function
+
+    ' Stored settings with a default for anything missing or not understood.
+    function of(stored as dynamic) as object
+        result = device.defaults()
+        if stored = invalid then return result
+        for each key in result
+            if stored[key] <> invalid and device.isValid(key, stored[key]) then result[key] = stored[key]
+        end for
+        return result
+    end function
+
+    ' "Off", "1 minute", "5 minutes".
+    function minutesText(minutes as integer) as string
+        if minutes = 0 then return tr("Off")
+        if minutes = 1 then return "1 " + tr("minute")
+        return minutes.toStr() + " " + tr("minutes")
+    end function
+
+end namespace

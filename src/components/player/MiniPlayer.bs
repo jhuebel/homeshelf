@@ -1,10 +1,16 @@
-' Small panel in the top-right corner of the browsing screens while a book is loaded.
+' Small panel on the browsing screens while a book is loaded (MainScene decides where it goes).
 import "pkg:/source/lib/Playback.bs"
 
 sub init()
-    for each id in ["edge", "background", "cover", "title", "detail", "bar", "hint"]
+    for each id in ["edge", "background", "cover", "title", "detail", "bar", "playIcon", "playText", "openIcon", "openText", "focusHint"]
         m[id] = m.top.findNode(id)
     end for
+    ' the time is small so the title has the room
+    small = CreateObject("roSGNode", "Font")
+    small.uri = "font:SystemFontFile"
+    small.size = 20
+    m.detail.font = small
+    m.detail.color = "0xC8C8D0FF"
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
     m.paused = false
@@ -57,14 +63,19 @@ sub onStatus()
 end sub
 
 sub paintFocus()
+    ' the remote's own symbols stand for its buttons: play/pause, and the circular arrow
+    for each node in [m.playIcon, m.playText, m.openIcon, m.openText]
+        node.visible = not m.top.highlighted
+    end for
+    m.focusHint.visible = m.top.highlighted
     if m.top.highlighted
         m.edge.color = "0xFFD54FFF"
         m.background.color = "0x34344AFF"
-        m.hint.text = tr("OK: open    Down: back")
+        m.focusHint.text = tr("OK: open player") + "     " + tr("Down: back")
     else
         m.edge.color = "0x606070FF"
         m.background.color = "0x181824FF"
-        m.hint.text = tr("Play: pause    Replay: open")
-        if m.paused then m.hint.text = tr("Play: resume    Replay: open")
+        if m.paused then m.playText.text = tr("Resume") else m.playText.text = tr("Pause")
+        m.openText.text = tr("Open player")
     end if
 end sub

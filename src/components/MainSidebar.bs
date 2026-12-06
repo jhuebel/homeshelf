@@ -1,4 +1,5 @@
 ' MainScene's side of the sidebar: what it lists and what choosing an entry does.
+import "pkg:/source/lib/SidebarMenu.bs"
 
 ' The sidebar opens from home and the grids, when Left was not needed by the screen.
 function canOpenSidebar() as boolean
@@ -13,35 +14,39 @@ sub openSidebar()
     if screen.subtype() = "LibraryScreen" then current = screen.params.kind
     if current = "books" and screen.params.filter = invalid then current = "all"
 
-    sections = []
-    libraries = m.home.libraries
-    if libraries <> invalid and libraries.count() > 0
-        entries = []
-        for each library in libraries
-            entries.push({ "action": "library", "id": library.id, "title": library.name, "current": library.id = m.home.libraryId })
-        end for
-        sections.push({ "title": tr("Libraries"), "entries": entries })
-
-        entries = []
-        for each item in [["home", tr("Home")], ["all", tr("All books")], ["series", tr("Series")], ["authors", tr("Authors")], ["collections", tr("Collections")], ["search", tr("Search")]]
-            entries.push({ "action": item[0], "title": item[1], "current": item[0] = current })
-        end for
-        sections.push({ "title": tr("Browse"), "entries": entries })
-    end if
-
-    entries = [{ "action": "switch", "title": tr("Switch user") }, { "action": "add", "title": tr("Add user") }, { "action": "avatar", "title": tr("Change picture") }]
-    if m.account.hasPin
-        entries.push({ "action": "setpin", "title": tr("Change PIN") })
-        entries.push({ "action": "removepin", "title": tr("Remove PIN") })
-    else
-        entries.push({ "action": "setpin", "title": tr("Set a PIN") })
-    end if
-    entries.push({ "action": "signout", "title": tr("Sign out") })
-    sections.push({ "title": m.account.username, "entries": entries })
+    sections = menu.sections(m.home.libraries, m.home.libraryId, current, m.account.username)
 
     m.sidebar.sections = sections
     m.sidebar.visible = true
     m.sidebar.setFocus(true)
+end sub
+
+'' The Library row opens a short list of the libraries, the current one marked.
+sub showLibraryPicker()
+    m.pickable = m.home.libraries
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Choose a library")
+    buttons = []
+    for each library in m.pickable
+        name = library.name
+        if library.id = m.home.libraryId then name = name + "  (" + tr("current") + ")"
+        buttons.push(name)
+    end for
+    buttons.push(tr("Cancel"))
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onLibraryPicked")
+    openDialog(dialog)
+end sub
+
+sub onLibraryPicked(event as object)
+    dialog = event.getRoSGNode()
+    index = dialog.buttonSelected
+    dialog.close = true
+    if index < 0 or index >= m.pickable.count() then return
+    chosen = m.pickable[index]
+    if chosen.id = m.home.libraryId then return
+    popToHome()
+    m.home.callFunc("selectLibrary", chosen.id)
 end sub
 
 sub closeSidebar()
@@ -68,8 +73,12 @@ sub onSidebarChosen(event as object)
     entry = event.getData()
     action = entry.action
     closeSidebar()
-    if action = "switch" or action = "add" or action = "avatar" or action = "setpin" or action = "removepin" or action = "signout"
+    if action = "switch" or action = "signout"
         accountAction(action)
+        return
+    end if
+    if action = "pickLibrary"
+        showLibraryPicker()
         return
     end if
 
@@ -83,6 +92,10 @@ sub onSidebarChosen(event as object)
         m.home.callFunc("refresh", invalid)
     else if action = "search"
         navigate({ "screen": "search", "libraryId": libraryId })
+    else if action = "stats"
+        navigate({ "screen": "stats" })
+    else if action = "settings"
+        navigate({ "screen": "settings" })
     else
         kind = action
         name = entry.title

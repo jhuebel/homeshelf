@@ -1,0 +1,12 @@
+' When the screensaver should come on. Kept apart from the screen code so it can be tested.
+namespace afterglow
+
+    ' idleSeconds is the time since the last button press, minutes the setting (0 is off).
+    ' It starts whatever is on screen, playing, paused or nothing at all, but never over a
+    ' dialog, which has to be answered.
+    function shouldStart(idleSeconds as float, minutes as integer, dialogOpen as boolean) as boolean
+        if minutes <= 0 or dialogOpen then return false
+        return idleSeconds >= minutes * 60
+    end function
+
+end namespace

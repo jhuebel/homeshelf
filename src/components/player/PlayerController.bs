@@ -218,6 +218,7 @@ sub onSession(event as object)
         "author": textOr(data.displayAuthor, ""),
         "coverUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=800&format=jpeg",
         "washUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=4&format=jpeg",
+        "paletteUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=16&format=jpeg",
         "chapters": chapters
     }
 
@@ -444,5 +445,10 @@ sub onTick()
 end sub
 
 sub publish()
-    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId, "speed": m.speed, "sleepMode": m.sleepMode, "sleepLeft": m.sleepLeft }
+    ' the facts about the file being played, as one string the player screen can compare
+    badges = ""
+    if m.session <> invalid and m.trackIndex <> invalid
+        if m.trackIndex >= 0 and m.trackIndex < m.session.tracks.count() then badges = playback.badges(m.session.tracks[m.trackIndex]).join("|")
+    end if
+    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId, "speed": m.speed, "sleepMode": m.sleepMode, "sleepLeft": m.sleepLeft, "badges": badges }
 end sub

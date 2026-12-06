@@ -1,6 +1,8 @@
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Prefs.bs"
+import "pkg:/source/lib/Afterglow.bs"
 
 sub init()
     ' every screen sits on the same dark background unless it draws its own
@@ -14,6 +16,11 @@ sub init()
     m.player = m.top.findNode("player")
     m.player.api = m.api
     m.mini = m.top.findNode("mini")
+    m.clock = m.top.findNode("clock")
+    m.afterglow = m.top.findNode("afterglow")
+    m.afterglow.observeField("wake", "onAfterglowWake")
+    m.top.findNode("idleTimer").observeField("fire", "checkIdle")
+    m.deviceSettings = device.defaults()
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
     m.upNext = invalid
@@ -41,8 +48,97 @@ sub init()
     m.lockedName = ""
     m.top.setFocus(true)
     restoreSession()
+    sendRequest(m.api, "deviceSettings", {}, "onDeviceSettings")
     m.top.signalBeacon("AppLaunchComplete")
 end sub
+
+' ---- opening a book Roku asked for
+
+' Roku (a voice request, search, or a link) asked for a book. Open it once someone is signed in.
+sub onDeepLink()
+    link = m.top.deepLink
+    if link = invalid or link.itemId = invalid then return
+    m.pendingLink = link.itemId
+    openPendingLink()
+end sub
+
+sub openPendingLink()
+    if m.pendingLink = invalid or m.account = invalid or m.home = invalid then return
+    id = m.pendingLink
+    m.pendingLink = invalid
+    popToHome()
+    navigate({ "screen": "detail", "itemId": id })
+end sub
+
+' ---- low memory
+
+' Roku is running low: give back what is not needed right now. The screensaver's pictures are the
+' largest thing the app holds that can be let go.
+sub onLowMemory()
+    print "[memory] releasing the screensaver pictures"
+    if m.afterglow.visible then onAfterglowWake()
+    m.afterglow.callFunc("release")
+end sub
+
+' ---- the screensaver
+
+sub onDeviceSettings(event as object)
+    response = event.getData()
+    if response.ok then m.deviceSettings = response.data
+end sub
+
+' The settings screen changed a Roku-wide setting.
+sub onDeviceChanged(event as object)
+    change = event.getData()
+    m.deviceSettings[change.key] = change.value
+end sub
+
+' Every 10 seconds: has nothing been pressed for long enough? That is true whatever is on
+' screen, because a still screen is what burns in, whether a book is playing, paused, or not loaded.
+sub checkIdle()
+    if m.afterglow.visible then return
+    idle = CreateObject("roDeviceInfo").TimeSinceLastKeypress()
+    if afterglow.shouldStart(idle, m.deviceSettings.screensaverMinutes, m.top.dialog <> invalid) then showAfterglow()
+end sub
+
+sub showAfterglow()
+    m.focusBeforeGlow = focusedLeaf()
+    m.afterglow.player = m.player
+    m.afterglow.visible = true
+    m.afterglow.callFunc("begin")
+    m.afterglow.setFocus(true)
+    ' a book (playing or paused) lends its colours; with none, the warm default ones are used
+    book = m.player.book
+    if book <> invalid and book.paletteUrl <> invalid and playerActive() then sendRequest(m.api, "coverColors", { "url": book.paletteUrl }, "onCoverColors")
+end sub
+
+sub onCoverColors(event as object)
+    response = event.getData()
+    if response.ok and m.afterglow.visible then m.afterglow.colors = response.data.colors
+end sub
+
+' Any button ends it, and the screen it covered gets focus back.
+sub onAfterglowWake()
+    m.afterglow.callFunc("finish")
+    m.afterglow.visible = false
+    if m.focusBeforeGlow <> invalid
+        m.focusBeforeGlow.setFocus(true)
+    else
+        screen = topScreen()
+        if screen <> invalid then screen.setFocus(true)
+    end if
+    m.focusBeforeGlow = invalid
+end sub
+
+function focusedLeaf() as dynamic
+    node = m.top.focusedChild
+    if node = invalid then return invalid
+    ' the node that has the focus reports itself as its own focused child
+    while node.focusedChild <> invalid and not node.focusedChild.isSameNode(node)
+        node = node.focusedChild
+    end while
+    return node
+end function
 
 sub restoreSession()
     clearScreens()
@@ -138,6 +234,10 @@ sub showHome(account as object)
     screen.api = m.api
     screen.account = account
     screen.setFocus(true)
+    ' the clock (and mini player) follow the screen on top, which has just changed
+    updateMini()
+    ' a book asked for before anyone was signed in
+    openPendingLink()
 end sub
 
 ' ---- screen stack: the newest screen is on top, the ones below are hidden, not destroyed
@@ -163,6 +263,7 @@ sub onScreenClosed(event as object)
     if screen = invalid then return
     screen.visible = true
     screen.setFocus(true)
+    refreshSettingsScreen()
     screen.callFunc("refresh", invalid)
     updateMini()
 end sub
@@ -373,6 +474,28 @@ sub onToggled(event as object)
     if screen <> invalid then screen.callFunc("refresh", invalid)
 end sub
 
+'' Picture and PIN are chosen from the settings screen; the account code does the rest.
+sub onSettingsAction(event as object)
+    accountAction(event.getData())
+end sub
+
+' The settings screen shows the user's picture and whether they have a PIN.
+sub refreshSettingsScreen()
+    screen = topScreen()
+    if screen = invalid or screen.subtype() <> "SettingsScreen" then return
+    screen.avatar = m.account.avatar
+    screen.hasPin = m.account.hasPin
+end sub
+
+' Keep the copy of the settings that new screens are given up to date.
+sub onSettingChanged(event as object)
+    change = event.getData()
+    settings = m.account.settings
+    if settings = invalid then settings = {}
+    settings[change.key] = change.value
+    m.account.settings = settings
+end sub
+
 sub navigate(target as object)
     if target.screen = "toggleFinished"
         toggleFinished(target)
@@ -389,12 +512,29 @@ sub navigate(target as object)
     if target.screen = "library"
         screen = pushScreen("LibraryScreen")
         screen.api = m.api
+        screen.settings = m.account.settings
         screen.params = target
         screen.setFocus(true)
     else if target.screen = "search"
         screen = pushScreen("SearchScreen")
         screen.api = m.api
         screen.params = target
+        screen.setFocus(true)
+    else if target.screen = "settings"
+        screen = pushScreen("SettingsScreen")
+        screen.api = m.api
+        screen.username = m.account.username
+        screen.settings = m.account.settings
+        screen.avatar = m.account.avatar
+        screen.hasPin = m.account.hasPin
+        screen.device = m.deviceSettings
+        screen.observeField("deviceChanged", "onDeviceChanged")
+        screen.observeField("changed", "onSettingChanged")
+        screen.observeField("action", "onSettingsAction")
+        screen.setFocus(true)
+    else if target.screen = "stats"
+        screen = pushScreen("StatsScreen")
+        screen.api = m.api
         screen.setFocus(true)
     else if target.screen = "detail"
         screen = pushScreen("DetailScreen")
@@ -439,9 +579,28 @@ sub updateMini()
     show = playerActive() and screen <> invalid
     if show then show = screen.subtype() <> "NowPlayingScreen" and screen.subtype() <> "SignInScreen" and screen.subtype() <> "UsersScreen"
     m.mini.visible = show
+    showClock(screen)
     ' never leave focus on a panel that has gone away
     if not show and m.miniKeys.hasFocus()
         leaveMini()
+    end if
+end sub
+
+' The time shows in the top right of every screen that does not draw its own: the player has
+' one, and the sign-in and user screens have none. It never moves; the mini player goes
+' beside it, or to the lower left on the screens with a panel on the left, where the right
+' side is full.
+sub showClock(screen as dynamic)
+    visible = screen <> invalid
+    if visible
+        kind = screen.subtype()
+        visible = kind <> "NowPlayingScreen" and kind <> "SignInScreen" and kind <> "UsersScreen" and kind <> "AvatarScreen"
+    end if
+    m.clock.visible = visible
+    m.mini.translation = [1060, 30]
+    if screen <> invalid
+        kind = screen.subtype()
+        if kind = "StatsScreen" or kind = "SettingsScreen" then m.mini.translation = [110, 880]
     end if
 end sub
 

@@ -1,13 +1,38 @@
-sub Main()
+import "pkg:/source/lib/DeepLink.bs"
+
+' args holds anything Roku passed when starting the app, such as a book to open.
+sub Main(args as dynamic)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
     scene = screen.CreateScene("MainScene")
     screen.show()
     scene.observeField("exitRequested", port)
+
+    ' Roku asks apps to give memory back when it is running low
+    memory = CreateObject("roAppMemoryMonitor")
+    memory.setMessagePort(port)
+    memory.enableMemoryWarningEvent(true)
+
+    ' messages from Roku while the app runs, such as a voice request to open a book
+    input = CreateObject("roInput")
+    input.setMessagePort(port)
+
+    id = deeplink.itemIdOf(args)
+    if id <> "" then scene.deepLink = { "itemId": id }
+
     while true
         msg = wait(0, port)
-        if type(msg) = "roSGScreenEvent" and msg.isScreenClosed() then return
-        if type(msg) = "roSGNodeEvent" and msg.getField() = "exitRequested" then screen.close()
+        kind = type(msg)
+        if kind = "roSGScreenEvent" and msg.isScreenClosed() then return
+        if kind = "roSGNodeEvent" and msg.getField() = "exitRequested" then screen.close()
+        if kind = "roAppMemoryMonitorEvent"
+            print "[memory] low memory warning"
+            scene.lowMemory = true
+        end if
+        if kind = "roInputEvent"
+            id = deeplink.itemIdOf(msg.getInfo())
+            if id <> "" then scene.deepLink = { "itemId": id }
+        end if
     end while
 end sub

@@ -4,6 +4,8 @@ import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Pin.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Prefs.bs"
+import "pkg:/source/lib/Palette.bs"
 
 sub init()
     m.port = CreateObject("roMessagePort")
@@ -45,6 +47,10 @@ function handle(op as string, params as object) as object
     if op = "removePin" then return removePin(params)
     if op = "resetPin" then return resetPin(params)
     if op = "setAvatar" then return setAvatar(params)
+    if op = "setSetting" then return setSetting(params)
+    if op = "deviceSettings" then return deviceSettings()
+    if op = "setDevice" then return setDevice(params)
+    if op = "coverColors" then return coverColors(params)
     if op = "marks" then return loadMarks()
     if op = "toggleFinished" then return toggleFinished(params)
     if op = "markNotStarted" then return markNotStarted(params)
@@ -74,7 +80,8 @@ function accountSummary() as object
         "username": m.account.username,
         "serverUrl": m.baseUrl,
         "isLocal": m.baseUrl = m.account.localUrl,
-        "libraryId": libraryChoice()
+        "libraryId": libraryChoice(),
+        "settings": prefs.of(m.account)
     }
 end function
 
@@ -128,6 +135,59 @@ function setAvatar(params as object) as object
     m.account["avatar"] = params.avatar
     if not storeAccount() then return failure("storage")
     return success(accountSummary())
+end function
+
+' Settings that belong to this Roku, kept in its registry beside the saved users.
+function storedDevice() as object
+    section = CreateObject("roRegistrySection", "homeshelf")
+    if not section.Exists("device") then return device.of(invalid)
+    return device.of(ParseJson(section.Read("device")))
+end function
+
+function deviceSettings() as object
+    return success(storedDevice())
+end function
+
+function setDevice(params as object) as object
+    if not device.isValid(params.key, params.value) then return failure("badRequest")
+    current = storedDevice()
+    current[params.key] = params.value
+    section = CreateObject("roRegistrySection", "homeshelf")
+    if not section.Write("device", FormatJson(current)) then return failure("storage")
+    section.Flush()
+    return success(current)
+end function
+
+' A few vivid colours from a book's cover, for the screensaver. The cover comes as a very
+' small picture, which is cut into areas and averaged (see Palette). Failing quietly is fine:
+' the screensaver has colours of its own.
+function coverColors(params as object) as object
+    path = "tmp:/cover-colours.jpg"
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetUrl(params.url)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    code = transfer.GetToFile(path)
+    if code <> 200 then return failure("unreachable")
+    bitmap = CreateObject("roBitmap", path)
+    CreateObject("roFileSystem").Delete(path)
+    if bitmap = invalid then return failure("badResponse")
+    width = bitmap.GetWidth()
+    height = bitmap.GetHeight()
+    pixels = bitmap.GetByteArray(0, 0, width, height)
+    if pixels = invalid then return failure("badResponse")
+    return success({ "colors": palette.pick(pixels, width, height) })
+end function
+
+' Change one of the user's settings. Anything that is not a known setting and value is refused.
+function setSetting(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    if not prefs.isValid(params.key, params.value) then return failure("badRequest")
+    current = prefs.of(m.account)
+    current[params.key] = params.value
+    m.account["settings"] = current
+    if not storeAccount() then return failure("storage")
+    return success(current)
 end function
 
 function setLibrary(params as object) as object
@@ -291,7 +351,7 @@ function signIn(params as object) as object
         "refreshToken": json.user.refreshToken
     }
     if existing <> invalid
-        for each key in ["libraryId", "avatar", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
+        for each key in ["libraryId", "avatar", "settings", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
             if existing[key] <> invalid then m.account[key] = existing[key]
         end for
     end if

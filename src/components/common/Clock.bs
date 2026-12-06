@@ -1,0 +1,14 @@
+' The time of day, small, following the Roku's own 12 or 24 hour setting. Checked every
+' 15 seconds, which is often enough to change on the minute.
+import "pkg:/source/lib/ClockText.bs"
+
+sub init()
+    m.time = m.top.findNode("time")
+    m.top.findNode("tick").observeField("fire", "update")
+    update()
+end sub
+
+sub update()
+    text = clocktext.now()
+    if m.time.text <> text then m.time.text = text
+end sub

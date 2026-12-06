@@ -1,0 +1,73 @@
+' One row of the settings screen: a label over its value, with a small picture of the layout
+' where that helps, and a hint on the right. A row that does not apply is dimmed.
+sub init()
+    for each id in ["back", "bar", "label", "value", "preview", "hint"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.dim = false
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.label.text = content.title
+    m.value.text = content.description
+    m.hint.text = content.shortDescriptionLine1
+    m.dim = content.dimmed
+    if m.dim then alpha = 0.45 else alpha = 1.0
+    m.label.opacity = alpha
+    m.value.opacity = alpha
+    drawPreview(content.layout, content.columns)
+    onFocusChange()
+end sub
+
+' "grid" draws the columns' worth of tiles in two rows, "list" three bars.
+sub drawPreview(layout as string, columns as integer)
+    m.preview.removeChildrenIndex(m.preview.getChildCount(), 0)
+    width = 120
+    height = 64
+    if layout = "grid"
+        gap = 5
+        tile = Int((width - (columns - 1) * gap) / columns)
+        for row = 0 to 1
+            for column = 0 to columns - 1
+                cell = m.preview.createChild("Rectangle")
+                cell.translation = [column * (tile + gap), row * (height / 2 + gap / 2)]
+                cell.width = tile
+                cell.height = Int(height / 2 - gap / 2)
+                cell.color = "0x4A5A78FF"
+            end for
+        end for
+    else if layout = "avatar"
+        picture = m.preview.createChild("Poster")
+        picture.uri = m.top.itemContent.avatarUri
+        picture.width = 64
+        picture.height = 64
+        picture.translation = [56, 0]
+        picture.loadDisplayMode = "scaleToFill"
+    else if layout = "list"
+        for row = 0 to 2
+            bar = m.preview.createChild("Rectangle")
+            bar.translation = [0, row * 24]
+            bar.width = width
+            bar.height = 16
+            bar.color = "0x4A5A78FF"
+        end for
+    end if
+    ' the picture sits left of the hint; with no picture the hint has the room
+    m.preview.translation = [540, 20]
+    if layout = "" then
+        m.hint.translation = [540, 0]
+        m.hint.width = 310
+    else
+        m.hint.translation = [680, 0]
+        m.hint.width = 170
+    end if
+end sub
+
+sub onFocusChange()
+    ' the row is only lit while its own list has the focus (the screen has two lists)
+    focused = m.top.focusPercent > 0.5 and m.top.itemHasFocus
+    m.bar.visible = focused
+    if focused then m.back.color = "0x20202EFF" else m.back.color = "0x181824FF"
+end sub

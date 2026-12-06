@@ -15,30 +15,47 @@ Browse your library and listen from the couch, with your progress kept in sync w
 - **Who is listening?** lists the users on the right of the screen with **Add user** at the bottom,
   which swaps the list for the sign-in form. Press * on a user to remove them from the Roku.
   Removing a user only forgets their sign-in here: it does not touch the server or their progress.
-- Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
 - Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
-  collections and search, with covers, descriptions and your progress.
-- Smart rewind when you resume after a pause, an "Up next" prompt for the next book in a series, and progress and finished marks on book covers.
+  collections and search, with covers, descriptions and your progress. Books and series show how
+  far through you are, and series are listed in natural order (Book 2 before Book 10).
+- **Grid or list.** Choose in **Settings** whether books, series, authors and collections are shown as
+  a grid of 4, 5 or 6 columns or as a list with the author, series, narrator and length.
+- Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
+- **Your stats** (in the sidebar, under your name) shows the listening stats Audiobookshelf keeps for you:
+  your streak, days listened and total time, the last seven days drawn as books on a shelf, the
+  week's figures and your recent sessions. It was inspired by the Your Stats page in
+  [ABSTV](https://github.com/thedavidhoffman/abs-tv-roku), another Roku app for Audiobookshelf.
+- Smart rewind when you resume after a pause, and an "Up next" prompt for the next book in a series.
 - Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position
-  saved to the server as you listen, and again whenever you pause. Keep browsing while a book plays.
+  saved to the server as you listen, and again whenever you pause. The player shows the codec,
+  bit rate and channels of the file, and a clock. Keep browsing while a book plays: the mini
+  player shows what is playing, with the remote's own symbols for its buttons, and a long title scrolls.
+- **Afterglow**, a screensaver for dark rooms and OLED screens. After the time you choose without a
+  button press it fades to black and a very blurry glow in the colours of the cover drifts across the screen,
+  leaving most of the pixels off. It runs when a book is playing, paused or not loaded, and any button
+  brings the app back. Set the delay (or Off) in Settings.
 - **Switch user** and **Sign out** ask first when a book is playing, then stop it and save your place.
-- Press **Left** on the first cover of a row for the sidebar: libraries, browsing and account.
+- A sidebar (press **Left**) with your library, browsing, your stats, settings and account.
+  With more than one library, the top row shows the current one and opens a list to switch.
+- Opens a book when Roku asks for it, from a voice request or a link.
 
 ## Screenshots
 | | |
 |---|---|
 | ![Home](docs/screenshots/home.jpg) | ![Sidebar](docs/screenshots/sidebar.jpg) |
-| **Home**: details of the highlighted book above your shelves | **Sidebar**: libraries, browsing and account (press Left) |
+| **Home**: details of the highlighted book above your shelves | **Sidebar**: browsing, your stats, settings and account (press Left) |
 | ![Book details](docs/screenshots/details.jpg) | ![Player](docs/screenshots/player.jpg) |
-| **Book details** with resume or start over | **Player**: chapters, speed, sleep timer and bookmarks |
-| ![Series](docs/screenshots/series.jpg) | ![Search](docs/screenshots/search.jpg) |
-| **Series**: the books of Amelia Peabody in order, with the mini player | **Search** with the on-screen keyboard (or your voice remote) |
-| ![Mini player](docs/screenshots/mini-player.jpg) | ![Users](docs/screenshots/users.jpg) |
-| **Keep browsing** while a book plays | **Who is listening?** with a picture and optional PIN for each user |
-| ![Sign in](docs/screenshots/sign-in.jpg) | ![Remove user](docs/screenshots/remove-user.jpg) |
-| **Sign in** (Add user) with the server, user name and password | **Remove a user** by pressing * on them |
-| ![Switch user](docs/screenshots/switch-user.jpg) | |
-| **Switch user** while a book plays: it stops and your place is saved | |
+| **Book details** with resume or start over | **Player**: chapters, speed, sleep timer, bookmarks, and the file's codec, bit rate and channels |
+| ![Series](docs/screenshots/series.jpg) | ![List view](docs/screenshots/list-view.jpg) |
+| **Series** as a grid, with the mini player and the clock | **List view**: author, series, narrator, length and progress |
+| ![Search](docs/screenshots/search.jpg) | ![Settings](docs/screenshots/settings.jpg) |
+| **Search** with the on-screen keyboard (or your voice remote) | **Settings**: the library view, picture and PIN for you, and the screensaver delay for the Roku |
+| ![Your stats](docs/screenshots/stats.jpg) | ![Screensaver](docs/screenshots/screensaver.jpg) |
+| **Your stats**: streak, the week as books on a shelf, and recent sessions | **Afterglow**: a slow glow in the cover's colours on true black |
+| ![Users](docs/screenshots/users.jpg) | ![Sign in](docs/screenshots/sign-in.jpg) |
+| **Who is listening?** with a picture and optional PIN for each user | **Sign in** (Add user) with the server, user name and password |
+| ![Remove user](docs/screenshots/remove-user.jpg) | ![Switch user](docs/screenshots/switch-user.jpg) |
+| **Remove a user** by pressing * on them | **Switch user** while a book plays: it stops and your place is saved |
 
 User names and servers in the screenshots are examples, and the book covers belong to their respective owners.
 
@@ -89,12 +106,25 @@ Node.js and Python 3 (the helper script uses only the standard library).
 The art (icons, avatars, splash) is drawn by `python3 tools/make_avatars.py` (needs Pillow) and
 `tools/make_art.py`.
 
+## Branching
+Homeshelf follows git flow.
+- `main` holds released code only. Every commit on it is a release and is tagged `vX.Y.Z`.
+- `develop` is where finished work comes together for the next release.
+- `feature/<name>` branches start from `develop` and merge back into it with `git merge --no-ff`.
+- `release/X.Y.Z` branches start from `develop` to bump the version and fix last problems.
+  They merge into `main` (tagged `vX.Y.Z`, with the release zip attached on GitHub) and back into `develop`.
+- `hotfix/X.Y.Z` branches start from `main` for urgent fixes and merge into both `main` and `develop`.
+
 ## Project notes
 - `docs/device-findings.md`: what was measured on a real Roku (playback, seeking, speed, screensaver)
   and the pitfalls found along the way.
 - `docs/design.md`: the visual design decisions.
 - The version number is set in `src/manifest` (and `package.json`); the app reads it from the manifest to show it in the sidebar and to tell the server.
 - `spike/`: the throwaway test app used to check what the Roku can do before the real app was built.
+
+## Privacy and terms
+Homeshelf talks only to your own Audiobookshelf server and sends nothing to anyone else. Read the
+[privacy policy](docs/PRIVACY-POLICY.md) and the [terms of use](docs/TERMS-OF-USE.md).
 
 ## License
 [MIT](LICENSE).

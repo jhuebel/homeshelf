@@ -1,0 +1,28 @@
+' The time of day as text, in the Roku's 12 or 24 hour style. Takes a roDateTime (moment) that has
+' already been set to local time.
+namespace clocktext
+
+    function format(moment as object, twelveHour as boolean) as string
+        hours = moment.GetHours()
+        minutes = moment.GetMinutes().toStr()
+        if minutes.len() < 2 then minutes = "0" + minutes
+        if twelveHour
+            suffix = "AM"
+            if hours >= 12 then suffix = "PM"
+            hours = hours mod 12
+            if hours = 0 then hours = 12
+            return hours.toStr() + ":" + minutes + " " + suffix
+        end if
+        text = hours.toStr()
+        if text.len() < 2 then text = "0" + text
+        return text + ":" + minutes
+    end function
+
+    ' The time now, local, in the style the Roku is set to.
+    function now() as string
+        when = CreateObject("roDateTime")
+        when.ToLocalTime()
+        return clocktext.format(when, CreateObject("roDeviceInfo").GetClockFormat() <> "24h")
+    end function
+
+end namespace

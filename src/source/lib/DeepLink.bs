@@ -1,0 +1,18 @@
+' Roku can start the app, or tell it while it runs, to open one thing (a voice request or a link
+' from Roku search). The details arrive as text; this picks out the book to open.
+namespace deeplink
+
+    ' The library item id in a launch or input message, or "" when there is none.
+    function itemIdOf(info as dynamic) as string
+        if info = invalid then return ""
+        if info.contentId = invalid then return ""
+        id = info.contentId
+        if type(id) <> "String" and type(id) <> "roString" then return ""
+        id = id.trim()
+        ' an Audiobookshelf item id is a UUID: letters, digits and dashes only
+        if id = "" or id.len() > 64 then return ""
+        if not CreateObject("roRegex", "^[A-Za-z0-9-]+$", "").IsMatch(id) then return ""
+        return id
+    end function
+
+end namespace
