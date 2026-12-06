@@ -29,7 +29,7 @@ sub openSidebar()
         sections.push({ "title": tr("Browse"), "entries": entries })
     end if
 
-    entries = [{ "action": "switch", "title": tr("Switch user") }, { "action": "add", "title": tr("Add user") }, { "action": "avatar", "title": tr("Change picture") }]
+    entries = [{ "action": "stats", "title": tr("Your stats") }, { "action": "switch", "title": tr("Switch user") }, { "action": "add", "title": tr("Add user") }, { "action": "avatar", "title": tr("Change picture") }]
     if m.account.hasPin
         entries.push({ "action": "setpin", "title": tr("Change PIN") })
         entries.push({ "action": "removepin", "title": tr("Remove PIN") })
@@ -83,6 +83,8 @@ sub onSidebarChosen(event as object)
         m.home.callFunc("refresh", invalid)
     else if action = "search"
         navigate({ "screen": "search", "libraryId": libraryId })
+    else if action = "stats"
+        navigate({ "screen": "stats" })
     else
         kind = action
         name = entry.title

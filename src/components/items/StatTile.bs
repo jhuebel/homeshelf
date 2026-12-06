@@ -1,0 +1,8 @@
+' A figure over its label, on a panel.
+sub onValue()
+    m.top.findNode("value").text = m.top.value
+end sub
+
+sub onCaption()
+    m.top.findNode("caption").text = m.top.caption
+end sub

@@ -396,6 +396,10 @@ sub navigate(target as object)
         screen.api = m.api
         screen.params = target
         screen.setFocus(true)
+    else if target.screen = "stats"
+        screen = pushScreen("StatsScreen")
+        screen.api = m.api
+        screen.setFocus(true)
     else if target.screen = "detail"
         screen = pushScreen("DetailScreen")
         screen.api = m.api
