@@ -1,0 +1,23 @@
+' One recent listening session: cover, book, when, and how long.
+sub init()
+    for each id in ["back", "bar", "cover", "title", "sub", "duration"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.cover.uri = content.hdPosterUrl
+    m.title.text = content.title
+    m.sub.text = content.description
+    m.duration.text = content.shortDescriptionLine1
+end sub
+
+sub onFocusChange()
+    focused = m.top.focusPercent > 0.5
+    m.bar.visible = focused
+    if focused then m.back.color = "0x20202EFF" else m.back.color = "0x181824FF"
+end sub

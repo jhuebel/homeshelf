@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="StatsScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" onChange="onApi" />
+    <field id="params" type="assocarray" />
+    <field id="navigate" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+  </interface>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x101014FF" />
+    <Poster id="panel" uri="pkg:/images/stats_panel.png" width="806" height="1080" />
+    <Group id="summary" visible="false">
+      <Label id="kicker" translation="[0,236]" width="806" horizAlign="center" font="font:SmallBoldSystemFont" color="0xC8C8D0FF" />
+      <Label id="streak" translation="[0,270]" width="806" height="270" horizAlign="center" vertAlign="center" color="0xFFD54FFF" />
+      <Label id="streakLabel" translation="[0,550]" width="806" horizAlign="center" font="font:LargeBoldSystemFont" color="0xF4EFE0FF" />
+      <Label id="days" translation="[53,690]" width="230" horizAlign="center" font="font:MediumBoldSystemFont" />
+      <Label id="daysLabel" translation="[53,736]" width="230" horizAlign="center" font="font:SmallestSystemFont" color="0xC8C8D0FF" />
+      <Label id="total" translation="[288,690]" width="230" horizAlign="center" font="font:MediumBoldSystemFont" />
+      <Label id="totalLabel" translation="[288,736]" width="230" horizAlign="center" font="font:SmallestSystemFont" color="0xC8C8D0FF" />
+      <Label id="books" translation="[523,690]" width="230" horizAlign="center" font="font:MediumBoldSystemFont" />
+      <Label id="booksLabel" translation="[523,736]" width="230" horizAlign="center" font="font:SmallestSystemFont" color="0xC8C8D0FF" />
+    </Group>
+    <Group id="content" translation="[926,0]" visible="false">
+      <Label id="weekHeading" translation="[0,70]" width="874" font="font:MediumBoldSystemFont" />
+      <Group id="chart" translation="[0,130]" />
+      <StatTile id="weekTile" translation="[0,500]" />
+      <StatTile id="averageTile" translation="[297,500]" />
+      <StatTile id="bestTile" translation="[594,500]" />
+      <Label id="recentHeading" translation="[0,632]" width="874" font="font:MediumBoldSystemFont" />
+      <MarkupList
+        id="sessions"
+        translation="[0,682]"
+        itemComponentName="SessionRow"
+        itemSize="[874,96]"
+        itemSpacing="[0,14]"
+        numRows="3"
+        vertFocusAnimationStyle="floatingFocus"
+        wrap="false"
+        drawFocusFeedback="false" />
+    </Group>
+    <Label id="status" translation="[926,500]" width="874" wrap="true" maxLines="3" font="font:MediumSystemFont" color="0xC8C8D0FF" />
+  </children>
+</component>

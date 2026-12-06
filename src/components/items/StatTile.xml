@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="StatTile" extends="Group">
+  <interface>
+    <field id="value" type="string" onChange="onValue" />
+    <field id="caption" type="string" onChange="onCaption" />
+  </interface>
+  <children>
+    <Rectangle width="280" height="104" color="0x181824FF" />
+    <Label id="value" translation="[22,10]" width="240" height="52" font="font:LargeBoldSystemFont" />
+    <Label id="caption" translation="[22,64]" width="240" height="30" font="font:SmallestSystemFont" color="0xC8C8D0FF" />
+  </children>
+</component>

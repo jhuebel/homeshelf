@@ -1,0 +1,292 @@
+' Listening stats kept by Audiobookshelf for the signed-in user, whatever app the listening
+' was done in. A streak and totals on the left; the last seven days drawn as books on a shelf,
+' the week's figures and the recent sessions on the right.
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Books.bs"
+
+sub init()
+    for each id in ["summary", "content", "status", "chart", "sessions", "kicker", "streak", "streakLabel", "days", "daysLabel", "total", "totalLabel", "books", "booksLabel", "weekHeading", "recentHeading", "weekTile", "averageTile", "bestTile"]
+        m[id] = m.top.findNode(id)
+    end for
+    big = CreateObject("roSGNode", "Font")
+    big.uri = "font:BoldSystemFontFile"
+    big.size = 230
+    m.streak.font = big
+    m.kicker.text = tr("YOUR STATS")
+    m.streakLabel.text = ""
+    m.daysLabel.text = tr("days listened")
+    m.totalLabel.text = tr("total time")
+    m.booksLabel.text = tr("books")
+    m.weekHeading.text = tr("Last 7 days")
+    m.recentHeading.text = tr("Recent sessions")
+    m.weekTile.caption = tr("This week")
+    m.averageTile.caption = tr("Daily average")
+    m.bestTile.caption = tr("Best day")
+    m.status.text = tr("Loading...")
+    m.sessions.observeField("itemSelected", "onSelected")
+    m.top.observeField("focusedChild", "onFocus")
+    m.asked = false
+    m.items = []
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.sessions.setFocus(true)
+end sub
+
+sub onApi()
+    if m.asked then return
+    m.asked = true
+    load()
+end sub
+
+sub refresh(unused as dynamic)
+    load()
+end sub
+
+sub load()
+    sendRequest(m.top.api, "get", { "path": "/api/me/listening-stats" }, "onStats")
+end sub
+
+sub onStats(event as object)
+    response = event.getData()
+    if not response.ok
+        m.content.visible = false
+        m.summary.visible = false
+        m.status.visible = true
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    stats = response.data
+    if stats = invalid then stats = {}
+    show(stats, response.baseUrl)
+end sub
+
+sub show(stats as object, baseUrl as string)
+    days = stats.days
+    if days = invalid then days = {}
+    now = CreateObject("roDateTime")
+    nowSeconds = now.AsSeconds()
+
+    ' the last seven days, oldest first
+    week = []
+    for back = 6 to 0 step -1
+        day = dayAt(nowSeconds - back * 86400)
+        seconds = 0
+        if days[day.key] <> invalid then seconds = days[day.key]
+        week.push({ "name": day.name, "minutes": Int((seconds + 30) / 60), "today": back = 0 })
+    end for
+
+    total = 0
+    best = 0
+    for each day in week
+        total = total + day.minutes
+        if day.minutes > best then best = day.minutes
+    end for
+
+    ' days in a row, counting back from today (or from yesterday if nothing yet today)
+    streak = 0
+    start = 0
+    if days[dayAt(nowSeconds).key] = invalid or days[dayAt(nowSeconds).key] <= 0 then start = 1
+    for back = start to 4000
+        seconds = days[dayAt(nowSeconds - back * 86400).key]
+        if seconds = invalid or seconds <= 0 then exit for
+        streak = streak + 1
+    end for
+
+    listened = 0
+    for each key in days
+        if days[key] > 0 then listened = listened + 1
+    end for
+    bookCount = 0
+    if stats.items <> invalid then bookCount = stats.items.count()
+    totalTime = 0
+    if stats.totalTime <> invalid then totalTime = stats.totalTime
+
+    m.streak.text = streak.toStr()
+    if streak = 1 then m.streakLabel.text = tr("day in a row") else m.streakLabel.text = tr("days in a row")
+    m.days.text = listened.toStr()
+    m.total.text = hoursAndMinutes(Int((totalTime + 30) / 60))
+    m.books.text = bookCount.toStr()
+    m.weekTile.value = hoursAndMinutes(total)
+    m.averageTile.value = hoursAndMinutes(Int((total + 3) / 7))
+    m.bestTile.value = hoursAndMinutes(best)
+
+    drawWeek(week, best)
+    fillSessions(stats.recentSessions, baseUrl, nowSeconds)
+
+    m.status.visible = false
+    m.summary.visible = true
+    m.content.visible = true
+    m.sessions.setFocus(true)
+end sub
+
+' ---- the week, as books on a shelf
+
+sub drawWeek(week as object, best as integer)
+    m.chart.removeChildrenIndex(m.chart.getChildCount(), 0)
+    colours = ["0xFFD54FFF", "0x4A8BCBFF", "0xF4EFE0FF", "0xD66B63FF"]
+    column = 874 / 7
+    spineWidth = 84
+    baseline = 300
+    tallest = 230.0
+    for i = 0 to week.count() - 1
+        day = week[i]
+        left = Int(i * column + (column - spineWidth) / 2)
+        height = 0
+        if day.minutes > 0 and best > 0 then height = Int(tallest * day.minutes / best)
+        if day.minutes > 0 and height < 40 then height = 40
+        top = baseline - height
+        if height > 0
+            if day.today
+                outline = m.chart.createChild("Rectangle")
+                outline.translation = [left - 5, top - 5]
+                outline.width = spineWidth + 10
+                outline.height = height + 5
+                ' white on every colour but the cream one, which is yellow
+                if i mod 4 = 2 then outline.color = "0xFFD54FFF" else outline.color = "0xFFFFFFFF"
+            end if
+            spine = m.chart.createChild("Rectangle")
+            spine.translation = [left, top]
+            spine.width = spineWidth
+            spine.height = height
+            spine.color = colours[i mod 4]
+            slit = m.chart.createChild("Rectangle")
+            slit.translation = [left + 16, top + 22]
+            slit.width = spineWidth - 32
+            slit.height = 8
+            slit.color = "0x101014FF"
+            value = m.chart.createChild("Label")
+            value.translation = [left - 20, top - 38]
+            value.width = spineWidth + 40
+            value.horizAlign = "center"
+            value.font = "font:SmallestSystemFont"
+            value.color = "0xC8C8D0FF"
+            value.text = day.minutes.toStr()
+            if day.today then value.translation = [left - 20, top - 44]
+        end if
+        name = m.chart.createChild("Label")
+        name.translation = [left - 20, baseline + 24]
+        name.width = spineWidth + 40
+        name.horizAlign = "center"
+        name.font = "font:SmallSystemFont"
+        if day.today then name.color = "0xFFD54FFF" else name.color = "0xC8C8D0FF"
+        name.text = day.name
+    end for
+    ledge = m.chart.createChild("Rectangle")
+    ledge.translation = [0, baseline]
+    ledge.width = 874
+    ledge.height = 14
+    ledge.color = "0xF4EFE0FF"
+end sub
+
+' ---- recent sessions
+
+sub fillSessions(sessions as dynamic, baseUrl as string, nowSeconds as longinteger)
+    root = CreateObject("roSGNode", "ContentNode")
+    m.items = []
+    if sessions <> invalid
+        for each session in combine(sessions)
+            if session.libraryItemId <> invalid and session.libraryItemId <> ""
+                node = root.createChild("ContentNode")
+                node.id = session.libraryItemId
+                node.title = textOf(session.displayTitle, tr("Untitled"))
+                node.description = whenText(session, nowSeconds)
+                node.hdPosterUrl = books.coverUrl(baseUrl, session.libraryItemId, 160)
+                seconds = 0
+                if session.timeListening <> invalid then seconds = session.timeListening
+                if seconds < 60 then node.shortDescriptionLine1 = "<1 " + tr("min") else node.shortDescriptionLine1 = hoursAndMinutes(Int((seconds + 30) / 60))
+                m.items.push(session.libraryItemId)
+            end if
+        end for
+    end if
+    m.sessions.content = root
+    if m.items.count() = 0
+        m.recentHeading.text = tr("No recent sessions")
+    else
+        m.recentHeading.text = tr("Recent sessions")
+    end if
+end sub
+
+' Sessions of the same book that follow each other on the same day count as one, with their
+' times added. The list is newest first, so the first of a run gives the time of day.
+function combine(sessions as object) as object
+    merged = []
+    for each session in sessions
+        last = invalid
+        if merged.count() > 0 then last = merged[merged.count() - 1]
+        if last <> invalid and last.libraryItemId = session.libraryItemId and sameDay(last, session)
+            last["timeListening"] = timeOf(last) + timeOf(session)
+        else
+            merged.push({ "libraryItemId": session.libraryItemId, "displayTitle": session.displayTitle, "startedAt": session.startedAt, "updatedAt": session.updatedAt, "timeListening": timeOf(session) })
+        end if
+    end for
+    return merged
+end function
+
+function timeOf(session as object) as integer
+    if session.timeListening = invalid then return 0
+    return Int(session.timeListening)
+end function
+
+function sameDay(a as object, b as object) as boolean
+    return dayAt(Int(startOf(a) / 1000)).key = dayAt(Int(startOf(b) / 1000)).key
+end function
+
+function startOf(session as object) as dynamic
+    if session.startedAt <> invalid then return session.startedAt
+    if session.updatedAt <> invalid then return session.updatedAt
+    return 0
+end function
+
+sub onSelected()
+    index = m.sessions.itemSelected
+    if index >= 0 and index < m.items.count() then m.top.navigate = { "screen": "detail", "itemId": m.items[index] }
+end sub
+
+function whenText(session as object, nowSeconds as longinteger) as string
+    started = session.startedAt
+    if started = invalid then started = session.updatedAt
+    if started = invalid then return ""
+    day = dayAt(Int(started / 1000))
+    if day.key = dayAt(nowSeconds).key then return tr("Today")
+    if day.key = dayAt(nowSeconds - 86400).key then return tr("Yesterday")
+    return day.name + ", " + day.month + " " + day.number
+end function
+
+' ---- helpers
+
+' The local date for a time in seconds: its key as the server writes it, and its words.
+function dayAt(seconds as longinteger) as object
+    when = CreateObject("roDateTime")
+    when.FromSeconds(seconds)
+    when.ToLocalTime()
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return {
+        "key": when.ToISOString().left(10),
+        "name": when.GetWeekday().left(3),
+        "month": months[when.GetMonth() - 1],
+        "number": when.GetDayOfMonth().toStr()
+    }
+end function
+
+function hoursAndMinutes(minutes as integer) as string
+    if minutes < 60 then return minutes.toStr() + " " + tr("min")
+    rest = minutes mod 60
+    text = rest.toStr()
+    if rest < 10 then text = "0" + text
+    return Int(minutes / 60).toStr() + " h " + text
+end function
+
+function textOf(value as dynamic, fallback as string) as string
+    if value = invalid or value = "" then return fallback
+    return value
+end function
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function
