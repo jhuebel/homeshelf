@@ -1,46 +1,69 @@
 # Homeshelf
 
-Homeshelf: an unofficial Audiobookshelf audiobook player for Roku. Version 1 features are in; the visual redesign is under way.
+An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook player for Roku.
+Browse your library and listen from the couch, with your progress kept in sync with the server.
 
-Press **Left** on the first cover of a row (home or a grid) for the sidebar with libraries,
-browsing and account actions.
-Needs Audiobookshelf 2.26.0 or newer.
+> Homeshelf is an independent project. It is not made by, affiliated with, or endorsed by
+> Audiobookshelf or Roku. "Roku" is a trademark of Roku, Inc.
 
-## Build and run
-Needs Node.js, and `.env` filled in (see below). Run `npm install` once.
+## Features
+- Sign in with a server address (a home-network address and a remote one, if you have both)
+  and your Audiobookshelf user name and password. Several users can share one Roku, each with
+  an optional four-digit PIN and a picture of their choice.
+- Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
+  collections and search, with covers, descriptions and your progress.
+- Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position
+  saved to the server as you listen. Keep browsing while a book plays.
+- Press **Left** on the first cover of a row for the sidebar: libraries, browsing and account.
 
-- `npm run deploy` - builds `src/` and installs the app on the Roku.
-- `npm run deploy:test` - installs the unit tests; results appear in the log.
-- `python3 tools/abs.py log` / `screenshot` - debug console / picture of the screen.
+## Screenshots
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Sidebar](docs/screenshots/sidebar.jpg) |
+| **Home**: details of the highlighted book above your shelves | **Sidebar**: libraries, browsing and account (press Left) |
+| ![Book details](docs/screenshots/details.jpg) | ![Player](docs/screenshots/player.jpg) |
+| **Book details** with resume or start over | **Player**: chapters, speed, sleep timer and bookmarks |
+| ![Search](docs/screenshots/search.jpg) | ![Mini player](docs/screenshots/mini-player.jpg) |
+| **Search** with the on-screen keyboard (or your voice remote) | **Keep browsing** while a book plays |
+| ![Users](docs/screenshots/users.jpg) | |
+| **Who is listening?** with a picture and optional PIN for each user | |
 
-A deployed development build is pre-filled with the server addresses and user name, never the password.
+User names in the screenshots are placeholders, and the book covers belong to their respective owners.
 
-## Player controls
+Needs Audiobookshelf **2.26.0 or newer**. Homeshelf was developed against 2.38 on a Roku Ultra,
+so other servers and models are less tested.
+
+## Controls while listening
 Move between the on-screen buttons with the arrows and press **OK**. Select the progress bar
 (Up from the transport buttons) to skip with Left and Right. **Back** keeps playing and returns
 to browsing. These remote keys always work: **Play** pause/resume, **Rewind / Fast forward**
 previous/next chapter, **Instant replay** back 10 s.
 
-While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses, **Instant replay**
-opens the player, and **Up** past the top selects the mini player (top right).
+While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses,
+**Instant replay** opens the player, and **Up** past the top selects the mini player.
 
-## Device tests (milestone 0, in `spike/`)
-Results are in `docs/device-findings.md`.
-1. `cp .env.example .env` and fill it in (use a non-admin test user).
-2. `python3 tools/abs.py probe`   - checks the server, picks test books, saves responses to `captures/`.
-3. `python3 tools/abs.py deploy`  - sideloads `spike/` to the Roku.
-4. `python3 tools/abs.py log`     - shows the Roku debug console.
+## Building and running
+Homeshelf is a Roku SceneGraph app written in [BrighterScript](https://github.com/rokucommunity/brighterscript).
+You need a Roku in [developer mode](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md),
+Node.js and Python 3 (the helper script uses only the standard library).
 
-The deployed test app holds a one-hour access token, not your password. Redeploy when it expires.
+1. `npm install`
+2. `cp .env.example .env` and fill it in. Use a **non-admin** test user. `.env` is never committed.
+3. `npm run deploy` builds `src/` and installs it on the Roku. A development build is
+   pre-filled with the server addresses and user name from `.env`, never the password.
+4. `npm run deploy:test` installs the unit tests ([Rooibos](https://github.com/rokucommunity/rooibos));
+   results appear in the debug console.
+5. `python3 tools/abs.py log` shows the debug console, and `screenshot` saves a picture of the screen.
 
-## Test app controls
-| Button | Action |
-|---|---|
-| Up / Down, OK | choose a test and start it |
-| Right / Left | seek 10 minutes forward / back (multi-file books: Right jumps to 15 s before the end of the file) |
-| Fast forward / Rewind | next / previous track |
-| Play | pause / resume |
-| * | toggle forced transcode (HLS), while on the book list |
-| Up / Down | during a speed test: faster / slower |
-| Instant replay | speed test of the current book through a Video node |
-| Back | stop |
+`python3 tools/abs.py probe` checks your server and saves redacted sample responses to `captures/`.
+The art (icons, avatars, splash) is drawn by `python3 tools/make_avatars.py` (needs Pillow) and
+`tools/make_art.py`.
+
+## Project notes
+- `docs/device-findings.md`: what was measured on a real Roku (playback, seeking, speed, screensaver)
+  and the pitfalls found along the way.
+- `docs/design.md`: the visual design decisions.
+- `spike/`: the throwaway test app used to check what the Roku can do before the real app was built.
+
+## License
+[MIT](LICENSE).
