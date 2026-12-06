@@ -373,6 +373,15 @@ sub onToggled(event as object)
     if screen <> invalid then screen.callFunc("refresh", invalid)
 end sub
 
+' Keep the copy of the settings that new screens are given up to date.
+sub onSettingChanged(event as object)
+    change = event.getData()
+    settings = m.account.settings
+    if settings = invalid then settings = {}
+    settings[change.key] = change.value
+    m.account.settings = settings
+end sub
+
 sub navigate(target as object)
     if target.screen = "toggleFinished"
         toggleFinished(target)
@@ -389,12 +398,20 @@ sub navigate(target as object)
     if target.screen = "library"
         screen = pushScreen("LibraryScreen")
         screen.api = m.api
+        screen.settings = m.account.settings
         screen.params = target
         screen.setFocus(true)
     else if target.screen = "search"
         screen = pushScreen("SearchScreen")
         screen.api = m.api
         screen.params = target
+        screen.setFocus(true)
+    else if target.screen = "settings"
+        screen = pushScreen("SettingsScreen")
+        screen.api = m.api
+        screen.username = m.account.username
+        screen.settings = m.account.settings
+        screen.observeField("changed", "onSettingChanged")
         screen.setFocus(true)
     else if target.screen = "stats"
         screen = pushScreen("StatsScreen")

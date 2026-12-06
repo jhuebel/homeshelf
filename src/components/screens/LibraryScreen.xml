@@ -2,6 +2,7 @@
 <component name="LibraryScreen" extends="Group">
   <interface>
     <field id="api" type="node" />
+    <field id="settings" type="assocarray" />
     <field id="params" type="assocarray" onChange="onParams" />
     <field id="navigate" type="assocarray" alwaysNotify="true" />
     <field id="closed" type="boolean" alwaysNotify="true" />

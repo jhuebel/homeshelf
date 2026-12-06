@@ -1,0 +1,81 @@
+' Settings. The first section follows the signed-in user; a row with two choices changes when
+' OK is pressed, and changes are saved straight away.
+import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Prefs.bs"
+
+sub init()
+    m.top.findNode("heading").text = tr("Settings")
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.top.observeField("focusedChild", "onFocus")
+    m.values = prefs.defaults()
+    m.username = ""
+    render()
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.list.setFocus(true)
+end sub
+
+sub refresh(unused as dynamic)
+end sub
+
+sub onSettings()
+    stored = m.top.settings
+    for each key in m.values
+        if stored[key] <> invalid and prefs.isValid(key, stored[key]) then m.values[key] = stored[key]
+    end for
+    render()
+end sub
+
+sub onUsername()
+    m.username = m.top.username
+    m.top.findNode("userSection").text = UCase(tr("For") + " " + m.username)
+end sub
+
+sub render()
+    root = CreateObject("roSGNode", "ContentNode")
+    isGrid = m.values.libraryView = "grid"
+
+    row = root.createChild("ContentNode")
+    row.addFields({ "layout": m.values.libraryView, "columns": m.values.gridColumns, "dimmed": false })
+    row.title = tr("Library view")
+    if isGrid then row.description = tr("Grid") else row.description = tr("List")
+    row.shortDescriptionLine1 = tr("OK to change")
+
+    row = root.createChild("ContentNode")
+    row.addFields({ "layout": "grid", "columns": m.values.gridColumns, "dimmed": not isGrid })
+    row.title = tr("Grid columns")
+    row.description = m.values.gridColumns.toStr()
+    if isGrid then row.shortDescriptionLine1 = tr("OK to change") else row.shortDescriptionLine1 = tr("Only for the grid view")
+
+    focused = m.list.itemFocused
+    m.list.content = root
+    if focused > 0 then m.list.jumpToItem = focused
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected
+    if index = 0
+        if m.values.libraryView = "grid" then change("libraryView", "list") else change("libraryView", "grid")
+    else if index = 1 and m.values.libraryView = "grid"
+        columns = m.values.gridColumns + 1
+        if columns > 6 then columns = 4
+        change("gridColumns", columns)
+    end if
+end sub
+
+sub change(key as string, value as dynamic)
+    m.values[key] = value
+    render()
+    sendRequest(m.top.api, "setSetting", { "key": key, "value": value }, "")
+    m.top.changed = { "key": key, "value": value }
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function

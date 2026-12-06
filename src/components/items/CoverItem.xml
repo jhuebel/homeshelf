@@ -2,6 +2,8 @@
 <component name="CoverItem" extends="Group">
   <interface>
     <field id="itemContent" type="node" onChange="onContent" />
+    <field id="width" type="float" onChange="onSize" />
+    <field id="height" type="float" onChange="onSize" />
   </interface>
   <children>
     <!-- placeholder only: covers may be square or tall, and are shown in their own shape -->

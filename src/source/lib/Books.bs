@@ -217,6 +217,61 @@ namespace books
         return marks
     end function
 
+    ' "1 book", "17 books".
+    function countText(count as integer) as string
+        if count = 1 then return "1 " + tr("book")
+        return count.toStr() + " " + tr("books")
+    end function
+
+    ' "3 finished" for a series with some finished books, otherwise nothing.
+    function finishedText(bookIds as object, marks as dynamic) as string
+        if marks = invalid then return ""
+        done = 0
+        for each id in bookIds
+            if marks[id] <> invalid and marks[id].f then done = done + 1
+        end for
+        if done = 0 then return ""
+        return done.toStr() + " " + tr("finished")
+    end function
+
+    ' A series, author or collection as a row of the list view: its name, how many books, and
+    ' for a series how many are finished, for a collection its description.
+    sub listRow(node as object, kind as string, entry as object, marks as dynamic)
+        node.title = entry.name
+        node.description = ""
+        node.shortDescriptionLine2 = ""
+        if kind = "authors"
+            if entry.numBooks <> invalid then node.description = books.countText(entry.numBooks)
+        else if entry.books <> invalid
+            node.description = books.countText(entry.books.count())
+            if kind = "series"
+                ids = []
+                for each book in entry.books
+                    ids.push(book.id)
+                end for
+                node.shortDescriptionLine2 = books.finishedText(ids, marks)
+            else if entry.description <> invalid
+                text = books.plainText(entry.description)
+                if text.len() > 140 then text = text.left(139) + "..."
+                node.shortDescriptionLine2 = text.Replace(Chr(10), " ")
+            end if
+        end if
+    end sub
+
+    ' Series tiles remember their books and how far through them the user is.
+    sub applySeriesMark(node as object, entry as object, marks as dynamic)
+        ids = []
+        if entry.books <> invalid
+            for each book in entry.books
+                ids.push(book.id)
+            end for
+        end if
+        node.addFields({ "bookIds": ids })
+        mark = books.seriesProgress(ids, marks)
+        if mark = invalid then return
+        node.addFields({ "progress": mark.p, "finished": mark.f })
+    end sub
+
     ' Remember how far a book has been listened to, for the progress mark on its tile.
     sub applyMark(node as object, marks as dynamic)
         if marks = invalid then return
@@ -224,6 +279,117 @@ namespace books
         if mark = invalid then return
         node.addFields({ "progress": mark.p, "finished": mark.f })
     end sub
+
+    ' How far through a series someone is: books finished count as whole, others by their progress.
+    ' Returns { p, f } like a book's mark, or invalid when nothing has been started.
+    function seriesProgress(bookIds as object, marks as dynamic) as dynamic
+        if marks = invalid or bookIds.count() = 0 then return invalid
+        total = 0.0
+        finished = 0
+        for each id in bookIds
+            mark = marks[id]
+            if mark <> invalid
+                if mark.f
+                    total = total + 1
+                    finished = finished + 1
+                else
+                    total = total + mark.p
+                end if
+            end if
+        end for
+        far = total / bookIds.count()
+        if far <= 0.005 then return invalid
+        return { "p": far, "f": finished = bookIds.count() }
+    end function
+
+    ' Compares names the way people read them: "Book 2" comes before "Book 10", and capitals do
+    ' not matter. Returns -1, 0 or 1.
+    function naturalCompare(a as string, b as string) as integer
+        left = LCase(a)
+        right = LCase(b)
+        i = 1
+        j = 1
+        while i <= left.len() and j <= right.len()
+            x = left.mid(i - 1, 1)
+            y = right.mid(j - 1, 1)
+            if books.isDigit(x) and books.isDigit(y)
+                startI = i
+                startJ = j
+                while i <= left.len() and books.isDigit(left.mid(i - 1, 1))
+                    i = i + 1
+                end while
+                while j <= right.len() and books.isDigit(right.mid(j - 1, 1))
+                    j = j + 1
+                end while
+                numberA = books.withoutZeros(left.mid(startI - 1, i - startI))
+                numberB = books.withoutZeros(right.mid(startJ - 1, j - startJ))
+                if numberA.len() <> numberB.len()
+                    if numberA.len() < numberB.len() then return -1 else return 1
+                end if
+                if numberA <> numberB
+                    if numberA < numberB then return -1 else return 1
+                end if
+            else
+                if x <> y
+                    if Asc(x) < Asc(y) then return -1 else return 1
+                end if
+                i = i + 1
+                j = j + 1
+            end if
+        end while
+        remainingA = left.len() - i + 1
+        remainingB = right.len() - j + 1
+        if remainingA = remainingB then return 0
+        if remainingA < remainingB then return -1
+        return 1
+    end function
+
+    function isDigit(character as string) as boolean
+        if character = "" then return false
+        code = Asc(character)
+        return code >= 48 and code <= 57
+    end function
+
+    function withoutZeros(digits as string) as string
+        while digits.len() > 1 and digits.left(1) = "0"
+            digits = digits.mid(1)
+        end while
+        return digits
+    end function
+
+    ' Entries sorted by name in natural order (a stable merge sort, so equal names stay put).
+    function sortNaturally(entries as object) as object
+        if entries.count() < 2 then return entries
+        middle = entries.count() \ 2
+        left = []
+        right = []
+        for i = 0 to entries.count() - 1
+            if i < middle then left.push(entries[i]) else right.push(entries[i])
+        end for
+        left = books.sortNaturally(left)
+        right = books.sortNaturally(right)
+        merged = []
+        a = 0
+        b = 0
+        while a < left.count() and b < right.count()
+            if books.naturalCompare(right[b].name, left[a].name) < 0
+                merged.push(right[b])
+                b = b + 1
+            else
+                merged.push(left[a])
+                a = a + 1
+            end if
+        end while
+        while a < left.count()
+            merged.push(left[a])
+            a = a + 1
+        end while
+        while b < right.count()
+            merged.push(right[b])
+            b = b + 1
+        end while
+        return merged
+    end function
 
     ' Marking toggles: a finished book becomes not finished, anything else becomes finished.
     function nextFinished(progress as dynamic) as boolean
@@ -319,8 +485,21 @@ namespace books
         node.title = books.metadataText(item, "title")
         node.description = books.metadataText(item, "authorName")
         node.hdPosterUrl = books.coverUrl(baseUrl, item.id, 300)
+        ' the list view shows how long a book is, and its series and narrator
+        if item.media <> invalid and item.media.duration <> invalid and item.media.duration > 0 then node.shortDescriptionLine1 = books.durationText(item.media.duration)
+        node.shortDescriptionLine2 = books.detailLine(item)
         books.applyMark(node, marks)
         return node
+    end function
+
+    ' "Amelia Peabody #4  -  Read by Barbara Rosenblat", with whichever parts the book has.
+    function detailLine(item as object) as string
+        parts = []
+        series = books.metadataText(item, "seriesName")
+        if series <> "" then parts.push(series)
+        narrator = books.metadataText(item, "narratorName")
+        if narrator <> "" then parts.push(tr("Read by") + " " + narrator)
+        return parts.join("   -   ")
     end function
 
     ' Descriptions often arrive as HTML.

@@ -4,6 +4,7 @@ import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Pin.bs"
 import "pkg:/source/lib/AppInfo.bs"
+import "pkg:/source/lib/Prefs.bs"
 
 namespace tests
 
@@ -425,6 +426,96 @@ namespace tests
         @it("ignores damaged storage")
         function _()
             m.assertEqual(accounts.parse("not json").accounts.count(), 0)
+        end function
+
+    end class
+
+
+    @suite("Prefs")
+    class PrefsTests extends rooibos.BaseTestSuite
+
+        @describe("settings")
+
+        @it("gives a grid of six columns when nothing is saved")
+        function _()
+            result = prefs.of({})
+            m.assertEqual(result.libraryView, "grid")
+            m.assertEqual(result.gridColumns, 6)
+            m.assertEqual(prefs.of(invalid).gridColumns, 6)
+        end function
+
+        @it("keeps saved values and ignores ones it does not understand")
+        function _()
+            result = prefs.of({ "settings": { "libraryView": "list", "gridColumns": 4 } })
+            m.assertEqual(result.libraryView, "list")
+            m.assertEqual(result.gridColumns, 4)
+            damaged = prefs.of({ "settings": { "libraryView": "tiles", "gridColumns": 9 } })
+            m.assertEqual(damaged.libraryView, "grid")
+            m.assertEqual(damaged.gridColumns, 6)
+        end function
+
+        @it("accepts only known settings with known values, whatever their type")
+        function _()
+            m.assertTrue(prefs.isValid("libraryView", "list"))
+            m.assertFalse(prefs.isValid("libraryView", 4))
+            m.assertTrue(prefs.isValid("gridColumns", 5))
+            m.assertFalse(prefs.isValid("gridColumns", "5"))
+            m.assertFalse(prefs.isValid("gridColumns", 7))
+            m.assertFalse(prefs.isValid("nothing", 1))
+        end function
+
+    end class
+
+    @suite("Natural order and series progress")
+    class OrderTests extends rooibos.BaseTestSuite
+
+        @describe("ordering and progress")
+
+        @it("puts Book 2 before Book 10")
+        function _()
+            m.assertEqual(books.naturalCompare("Series 2", "Series 10"), -1)
+            m.assertEqual(books.naturalCompare("Series 10", "Series 2"), 1)
+            m.assertEqual(books.naturalCompare("series 3", "Series 3"), 0)
+            m.assertEqual(books.naturalCompare("Book 007", "Book 7"), 0)
+            m.assertEqual(books.naturalCompare("Alpha", "Beta"), -1)
+            m.assertEqual(books.naturalCompare("Alpha", "Alpha Two"), -1)
+        end function
+
+        @it("sorts a list the way it reads")
+        function _()
+            list = [{ "name": "Series 10" }, { "name": "Series 1" }, { "name": "Series 2" }, { "name": "series 9" }]
+            names = []
+            for each entry in books.sortNaturally(list)
+                names.push(entry.name)
+            end for
+            m.assertEqual(names.join(","), "Series 1,Series 2,series 9,Series 10")
+        end function
+
+        @it("describes a series, author or collection as a list row")
+        function _()
+            marks = { "a": { "p": 1.0, "f": true }, "b": { "p": 0.2, "f": false } }
+            m.assertEqual(books.countText(1), "1 book")
+            m.assertEqual(books.countText(17), "17 books")
+            m.assertEqual(books.finishedText(["a", "b", "c"], marks), "1 finished")
+            m.assertEqual(books.finishedText(["b", "c"], marks), "")
+            node = CreateObject("roSGNode", "ContentNode")
+            books.listRow(node, "series", { "name": "Amelia Peabody", "books": [{ "id": "a" }, { "id": "b" }] }, marks)
+            m.assertEqual(node.title, "Amelia Peabody")
+            m.assertEqual(node.description, "2 books")
+            m.assertEqual(node.shortDescriptionLine2, "1 finished")
+            books.listRow(node, "authors", { "name": "Elizabeth Peters", "numBooks": 1 }, marks)
+            m.assertEqual(node.description, "1 book")
+        end function
+
+        @it("measures how far through a series someone is")
+        function _()
+            marks = { "a": { "p": 1.0, "f": true }, "b": { "p": 0.5, "f": false } }
+            result = books.seriesProgress(["a", "b", "c", "d"], marks)
+            m.assertEqual(Int(result.p * 100), 37)
+            m.assertFalse(result.f)
+            m.assertInvalid(books.seriesProgress(["x", "y"], marks))
+            done = books.seriesProgress(["a"], marks)
+            m.assertTrue(done.f)
         end function
 
     end class
