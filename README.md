@@ -12,12 +12,16 @@ Browse your library and listen from the couch, with your progress kept in sync w
 - Sign in with a server address (a home-network address and a remote one, if you have both)
   and your Audiobookshelf user name and password. Several users can share one Roku, each with
   an optional four-digit PIN and a picture of their choice.
+- **Who is listening?** lists the users on the right of the screen with **Add user** at the bottom,
+  which swaps the list for the sign-in form. Press * on a user to remove them from the Roku.
+  Removing a user only forgets their sign-in here: it does not touch the server or their progress.
 - Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
 - Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
   collections and search, with covers, descriptions and your progress.
 - Smart rewind when you resume after a pause, an "Up next" prompt for the next book in a series, and progress and finished marks on book covers.
 - Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position
-  saved to the server as you listen. Keep browsing while a book plays.
+  saved to the server as you listen, and again whenever you pause. Keep browsing while a book plays.
+- **Switch user** and **Sign out** ask first when a book is playing, then stop it and save your place.
 - Press **Left** on the first cover of a row for the sidebar: libraries, browsing and account.
 
 ## Screenshots
@@ -27,12 +31,16 @@ Browse your library and listen from the couch, with your progress kept in sync w
 | **Home**: details of the highlighted book above your shelves | **Sidebar**: libraries, browsing and account (press Left) |
 | ![Book details](docs/screenshots/details.jpg) | ![Player](docs/screenshots/player.jpg) |
 | **Book details** with resume or start over | **Player**: chapters, speed, sleep timer and bookmarks |
-| ![Search](docs/screenshots/search.jpg) | ![Mini player](docs/screenshots/mini-player.jpg) |
-| **Search** with the on-screen keyboard (or your voice remote) | **Keep browsing** while a book plays |
-| ![Users](docs/screenshots/users.jpg) | |
-| **Who is listening?** with a picture and optional PIN for each user | |
+| ![Series](docs/screenshots/series.jpg) | ![Search](docs/screenshots/search.jpg) |
+| **Series**: the books of Amelia Peabody in order, with the mini player | **Search** with the on-screen keyboard (or your voice remote) |
+| ![Mini player](docs/screenshots/mini-player.jpg) | ![Users](docs/screenshots/users.jpg) |
+| **Keep browsing** while a book plays | **Who is listening?** with a picture and optional PIN for each user |
+| ![Sign in](docs/screenshots/sign-in.jpg) | ![Remove user](docs/screenshots/remove-user.jpg) |
+| **Sign in** (Add user) with the server, user name and password | **Remove a user** by pressing * on them |
+| ![Switch user](docs/screenshots/switch-user.jpg) | |
+| **Switch user** while a book plays: it stops and your place is saved | |
 
-User names in the screenshots are placeholders, and the book covers belong to their respective owners.
+User names and servers in the screenshots are examples, and the book covers belong to their respective owners.
 
 Needs Audiobookshelf **2.26.0 or newer**. Homeshelf was developed against 2.38 on a Roku Ultra,
 so other servers and models are less tested.

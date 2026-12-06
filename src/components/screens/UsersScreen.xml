@@ -2,10 +2,15 @@
 <component name="UsersScreen" extends="Group">
   <interface>
     <field id="api" type="node" onChange="onApi" />
+    <!-- addresses to pre-fill when a user is added -->
+    <field id="prefill" type="assocarray" alias="form.prefill" />
     <!-- true when opened over another screen, so Back returns to it -->
     <field id="cancellable" type="boolean" />
     <field id="picked" type="assocarray" alwaysNotify="true" />
     <field id="removeRequested" type="assocarray" alwaysNotify="true" />
+    <!-- Add user was chosen: the form is showing -->
+    <field id="addingUser" type="boolean" alwaysNotify="true" />
+    <field id="signedIn" type="assocarray" alias="form.signedIn" />
     <field id="closed" type="boolean" alwaysNotify="true" />
     <field id="loaded" type="boolean" alwaysNotify="true" />
     <function name="refresh" />
@@ -14,17 +19,19 @@
   </interface>
   <children>
     <Rectangle width="1920" height="1080" color="0x101014FF" />
-    <Label id="heading" translation="[140,330]" width="1640" font="font:LargeBoldSystemFont" />
-    <RowList
+    <BrandPanel />
+    <Label id="heading" translation="[926,120]" width="874" font="font:LargeBoldSystemFont" />
+    <MarkupList
       id="list"
-      translation="[130,420]"
-      itemComponentName="UserTile"
-      itemSize="[1660,300]"
-      numRows="1"
-      rowItemSize="[[240,240]]"
-      rowItemSpacing="[[40,0]]"
-      showRowLabel="[false]"
-      rowFocusAnimationStyle="floatingFocus" />
-    <Label id="status" translation="[140,780]" width="1640" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+      translation="[926,230]"
+      itemComponentName="UserRow"
+      itemSize="[874,104]"
+      itemSpacing="[0,14]"
+      numRows="6"
+      vertFocusAnimationStyle="floatingFocus"
+      wrap="false"
+      drawFocusFeedback="false" />
+    <Label id="status" translation="[926,960]" width="874" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <SignInForm id="form" translation="[926,0]" visible="false" cancellable="true" />
   </children>
 </component>

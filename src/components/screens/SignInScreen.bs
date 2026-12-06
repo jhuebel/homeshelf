@@ -1,126 +1,12 @@
-import "pkg:/source/lib/Urls.bs"
-import "pkg:/source/lib/Messages.bs"
-
+' The sign-in screen: the brand panel with the form beside it (see SignInForm).
 sub init()
-    m.top.findNode("heading").text = tr("Sign in")
-    m.top.findNode("brand").text = "Homeshelf"
-    m.top.findNode("tagline").text = tr("Your Audiobookshelf library, on the big screen")
     m.form = m.top.findNode("form")
-    m.status = m.top.findNode("status")
-    m.warning = m.top.findNode("warning")
-    m.fields = [
-        { key: "remoteUrl", label: tr("Server address (HTTPS)"), hint: "https://books.example.com", secret: false },
-        { key: "localUrl", label: tr("Home network address (optional)"), hint: "http://192.168.1.20:13378", secret: false },
-        { key: "username", label: tr("User name"), hint: tr("Your Audiobookshelf user name"), secret: false },
-        { key: "password", label: tr("Password"), hint: tr("Your Audiobookshelf password"), secret: true }
-    ]
-    m.values = { "remoteUrl": "", "localUrl": "", "username": "", "password": "" }
-    m.busy = false
-    m.form.observeField("itemSelected", "onSelect")
     m.top.observeField("focusedChild", "onFocus")
-    render()
 end sub
 
 sub refresh(unused as dynamic)
 end sub
 
-function onKeyEvent(key as string, press as boolean) as boolean
-    if press and key = "back" and m.top.cancellable and not m.busy
-        m.top.closed = true
-        return true
-    end if
-    return false
-end function
-
 sub onFocus()
     if m.top.hasFocus() then m.form.setFocus(true)
-end sub
-
-sub onPrefill()
-    for each key in ["remoteUrl", "localUrl", "username"]
-        value = m.top.prefill[key]
-        if value <> invalid then m.values[key] = value
-    end for
-    render()
-end sub
-
-sub onNotice()
-    m.status.text = m.top.notice
-end sub
-
-sub render()
-    content = CreateObject("roSGNode", "ContentNode")
-    for each field in m.fields
-        value = m.values[field.key]
-        empty = value = ""
-        if empty
-            value = field.hint
-        else if field.secret
-            value = String(value.len(), "*")
-        end if
-        row = content.createChild("ContentNode")
-        row.addFields({ "isButton": false, "isEmpty": empty })
-        row.title = field.label
-        row.description = value
-    end for
-    button = content.createChild("ContentNode")
-    button.addFields({ "isButton": true, "isEmpty": false })
-    button.title = tr("Sign in")
-    focused = m.form.itemFocused
-    m.form.content = content
-    if focused > 0 then m.form.jumpToItem = focused
-
-    plain = urls.isPlainHttp(urls.normalize(m.values.remoteUrl, "https")) or m.values.localUrl.trim() <> "" and urls.isPlainHttp(urls.normalize(m.values.localUrl, "http"))
-    m.warning.text = ""
-    if plain then m.warning.text = tr("Plain HTTP is not encrypted: your password and sign-in token can be read on the network.")
-end sub
-
-sub onSelect()
-    if m.busy then return
-    index = m.form.itemSelected
-    if index = m.fields.count()
-        submit()
-        return
-    end if
-    m.editing = m.fields[index]
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
-    dialog.title = m.editing.label
-    dialog.text = m.values[m.editing.key]
-    dialog.textEditBox.maxTextLength = 200
-    dialog.textEditBox.secureMode = m.editing.secret
-    dialog.textEditBox.cursorPosition = dialog.text.len()
-    dialog.buttons = [tr("OK"), tr("Cancel")]
-    dialog.observeField("buttonSelected", "onDialogButton")
-    m.top.getScene().dialog = dialog
-end sub
-
-sub onDialogButton(event as object)
-    dialog = event.getRoSGNode()
-    if dialog.buttonSelected = 0
-        m.values[m.editing.key] = dialog.text
-        render()
-    end if
-    dialog.close = true
-end sub
-
-sub submit()
-    m.busy = true
-    m.status.text = tr("Signing in...")
-    request = CreateObject("roSGNode", "Node")
-    request.addFields({ "op": "signIn", "params": m.values })
-    request.addField("response", "assocarray", false)
-    request.observeField("response", "onResponse")
-    m.pending = request
-    m.top.api.request = request
-end sub
-
-sub onResponse(event as object)
-    m.busy = false
-    response = event.getData()
-    if response.ok
-        m.values["password"] = ""
-        m.top.signedIn = response.data
-    else
-        m.status.text = messages.forError(response.error)
-    end if
 end sub

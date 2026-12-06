@@ -99,8 +99,10 @@ end sub
 
 ' Development builds carry dev.json; a release does not, so check before reading.
 function devDefaults() as dynamic
-    if not CreateObject("roFileSystem").Exists("pkg:/dev.json") then return invalid
-    return ParseJson(ReadAsciiFile("pkg:/dev.json"))
+    ' roFileSystem can't be created on the render thread, so read the file and see if it is there
+    text = ReadAsciiFile("pkg:/dev.json")
+    if text = "" then return invalid
+    return ParseJson(text)
 end function
 
 sub showSignIn(notice as string)

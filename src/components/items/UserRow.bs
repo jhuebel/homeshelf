@@ -1,0 +1,23 @@
+' One row of the user list: picture, name, the server they use, and a lock when they have a PIN.
+sub init()
+    for each id in ["back", "bar", "picture", "name", "sub", "lock"]
+        m[id] = m.top.findNode(id)
+    end for
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.picture.uri = content.hdPosterUrl
+    m.name.text = content.title
+    m.sub.text = content.description
+    ' a row with nothing under the name has the name centred
+    if content.description = "" then m.name.translation = [136, 30] else m.name.translation = [136, 14]
+    m.lock.visible = content.hasField("hasPin") and content.hasPin
+end sub
+
+sub onFocusChange()
+    focused = m.top.focusPercent > 0.5
+    m.bar.visible = focused
+    if focused then m.back.color = "0x20202EFF" else m.back.color = "0x181824FF"
+end sub

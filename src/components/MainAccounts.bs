@@ -6,10 +6,25 @@ import "pkg:/source/lib/Request.bs"
 sub showUsers()
     clearScreens()
     screen = m.screens.createChild("UsersScreen")
+    setUpUsers(screen)
+end sub
+
+' What the user list reports, and the addresses its Add user form starts with.
+sub setUpUsers(screen as object)
     screen.observeField("picked", "onUserPicked")
     screen.observeField("removeRequested", "onRemoveRequested")
+    screen.observeField("addingUser", "onAddingUser")
+    screen.observeField("signedIn", "onSignedIn")
+    dev = devDefaults()
+    if m.account <> invalid then dev = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
+    if dev <> invalid then screen.prefill = { "localUrl": dev.localUrl, "remoteUrl": dev.remoteUrl }
     screen.api = m.api
     screen.setFocus(true)
+end sub
+
+' Signing in replaces the current account, so playback is stopped (and saved) first.
+sub onAddingUser(unused as dynamic)
+    m.player.callFunc("stopBook", invalid)
 end sub
 
 ' At launch with a protected user: ask for the PIN once the list behind it is ready.
@@ -73,10 +88,7 @@ sub runAccountAction(action as string)
     if action = "switch"
         screen = pushScreen("UsersScreen")
         screen.cancellable = true
-        screen.observeField("picked", "onUserPicked")
-        screen.observeField("removeRequested", "onRemoveRequested")
-        screen.api = m.api
-        screen.setFocus(true)
+        setUpUsers(screen)
         updateMini()
     else if action = "add"
         addUser()
@@ -114,17 +126,7 @@ end sub
 
 sub onUserPicked(event as object)
     user = event.getData()
-    if user.doesExist("add")
-        screen = pushScreen("SignInScreen")
-        m.player.callFunc("stopBook", invalid)
-        screen.api = m.api
-        screen.cancellable = true
-        dev = devDefaults()
-        if m.account <> invalid then dev = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
-        if dev <> invalid then screen.prefill = { "localUrl": dev.localUrl, "remoteUrl": dev.remoteUrl }
-        screen.observeField("signedIn", "onSignedIn")
-        screen.setFocus(true)
-    else if user.current = true
+    if user.current = true
         ' already unlocked: just go back
         screen = topScreen()
         screen.closed = true

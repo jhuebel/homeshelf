@@ -1,0 +1,5 @@
+' The left side of the sign-in and user screens: the app icon's shelf, name and a line about it.
+sub init()
+    m.top.findNode("brand").text = "Homeshelf"
+    m.top.findNode("tagline").text = tr("Your Audiobookshelf library, on the big screen")
+end sub

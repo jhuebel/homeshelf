@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="UserRow" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="focusPercent" type="float" onChange="onFocusChange" />
+  </interface>
+  <children>
+    <Rectangle id="back" width="874" height="104" color="0x181824FF" />
+    <Rectangle id="bar" width="8" height="104" color="0xFFD54FFF" visible="false" />
+    <Poster id="picture" translation="[32,12]" width="80" height="80" loadDisplayMode="scaleToFill" />
+    <Label id="name" translation="[136,14]" width="640" height="44" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
+    <Label id="sub" translation="[136,58]" width="640" height="32" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <Poster id="lock" uri="pkg:/images/lock.png" translation="[798,32]" width="40" height="40" visible="false" />
+  </children>
+</component>

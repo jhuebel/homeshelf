@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="BrandPanel" extends="Group">
+  <children>
+    <Poster id="panel" uri="pkg:/images/signin_panel.png" width="806" height="1080" />
+    <Label id="brand" translation="[0,630]" width="806" horizAlign="center" font="font:LargeBoldSystemFont" color="0xF4EFE0FF" />
+    <Label id="tagline" translation="[103,720]" width="600" horizAlign="center" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xC8C8D0FF" />
+  </children>
+</component>

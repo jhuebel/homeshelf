@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SignInForm" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <field id="prefill" type="assocarray" onChange="onPrefill" />
+    <field id="notice" type="string" onChange="onNotice" />
+    <field id="signedIn" type="assocarray" />
+    <field id="cancellable" type="boolean" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[0,120]" width="874" font="font:LargeBoldSystemFont" />
+    <MarkupList
+      id="form"
+      translation="[0,230]"
+      itemComponentName="SignInField"
+      itemSize="[874,104]"
+      itemSpacing="[0,14]"
+      numRows="5"
+      vertFocusAnimationStyle="floatingFocus"
+      wrap="false"
+      drawFocusFeedback="false" />
+    <Label id="warning" translation="[0,870]" width="874" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFD54FFF" />
+    <Label id="status" translation="[0,950]" width="874" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+  </children>
+</component>

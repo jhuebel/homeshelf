@@ -1,4 +1,6 @@
-' Saved users on this Roku. Shows names only: nothing of a user is loaded until chosen.
+' Saved users on this Roku, listed beside the brand panel, with Add user at the bottom.
+' Choosing Add user swaps the list for the sign-in form. Shows names only: nothing of a user
+' is loaded until chosen.
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 import "pkg:/source/lib/Accounts.bs"
@@ -7,21 +9,29 @@ sub init()
     m.top.findNode("heading").text = tr("Who is listening?")
     m.list = m.top.findNode("list")
     m.status = m.top.findNode("status")
-    m.list.observeField("rowItemSelected", "onSelected")
-    m.list.observeField("rowItemFocused", "onMoved")
+    m.form = m.top.findNode("form")
+    m.list.observeField("itemSelected", "onSelected")
+    m.form.observeField("closed", "onFormClosed")
     m.top.observeField("focusedChild", "onFocus")
     m.users = []
     m.asked = false
+    m.adding = false
+    m.hint = tr("Press * to remove a user")
 end sub
 
 sub onFocus()
-    if m.top.hasFocus() then m.list.setFocus(true)
+    if m.top.hasFocus() then takeFocus()
+end sub
+
+sub takeFocus()
+    if m.adding then m.form.setFocus(true) else m.list.setFocus(true)
 end sub
 
 sub onApi()
     ' This runs again whenever anything inside the referenced node changes, so act once.
     if m.asked then return
     m.asked = true
+    m.form.api = m.top.api
     load()
 end sub
 
@@ -40,70 +50,93 @@ sub onUsers(event as object)
         return
     end if
     m.users = response.data
-    row = CreateObject("roSGNode", "ContentNode")
-    for each user in m.users
-        tile = row.createChild("ContentNode")
-        tile.addFields({ "signedIn": user.current, "hasPin": user.hasPin })
-        tile.title = user.username
-        tile.hdPosterUrl = accounts.avatarUri(user.avatar)
-    end for
-    add = row.createChild("ContentNode")
-    add.title = tr("Add user")
-    add.hdPosterUrl = "pkg:/images/avatars/add_user.png"
+    m.status.text = m.hint
     root = CreateObject("roSGNode", "ContentNode")
-    root.appendChild(row)
+    for each user in m.users
+        row = root.createChild("ContentNode")
+        row.addFields({ "hasPin": user.hasPin })
+        row.title = user.username
+        row.description = describe(user)
+        row.hdPosterUrl = accounts.avatarUri(user.avatar)
+    end for
+    add = root.createChild("ContentNode")
+    add.addFields({ "hasPin": false })
+    add.title = tr("Add user")
+    add.description = ""
+    add.hdPosterUrl = "pkg:/images/avatars/add_user.png"
+    focused = m.list.itemFocused
     m.list.content = root
+    if focused > 0 and focused < root.getChildCount() then m.list.jumpToItem = focused
     print "[ui] users listed "; m.users.count(); ", list focused "; m.list.hasFocus()
     m.top.loaded = true
 end sub
 
-sub onMoved()
-    focused = m.list.rowItemFocused
-    if focused = invalid or focused.count() < 2 then return
-    index = focused[1]
-    m.status.text = ""
-    if index >= 0 and index < m.users.count()
-        user = m.users[index]
-        server = user.remoteUrl
-        if server = "" then server = user.localUrl
-        text = server
-        if user.current then text = tr("Signed in") + "   -   " + text
-        if user.hasPin then text = text + "   -   " + tr("PIN protected")
-        text = text + "   -   " + tr("Press * to remove")
-        m.status.text = text
-    end if
-end sub
+' The server a user belongs to, and whether they are the one signed in.
+function describe(user as object) as string
+    server = user.remoteUrl
+    if server = "" then server = user.localUrl
+    server = CreateObject("roRegex", "^https?://", "i").ReplaceAll(server, "")
+    if server.right(1) = "/" then server = server.left(server.len() - 1)
+    if user.current then return tr("Signed in") + "   -   " + server
+    return server
+end function
 
 ' take focus again after a dialog has closed
 sub refocus(unused as dynamic)
-    m.list.setFocus(false)
-    m.list.setFocus(true)
-    print "[ui] users refocus, list focused "; m.list.hasFocus()
+    if m.adding
+        m.form.setFocus(true)
+    else
+        m.list.setFocus(false)
+        m.list.setFocus(true)
+    end if
+    print "[ui] users refocus, adding "; m.adding
 end sub
 
 ' Move the highlight to a saved user, for example the one a PIN is being asked for.
 sub highlight(id as string)
     for i = 0 to m.users.count() - 1
-        if m.users[i].id = id then m.list.jumpToRowItem = [0, i]
+        if m.users[i].id = id then m.list.jumpToItem = i
     end for
 end sub
 
 sub onSelected()
-    selected = m.list.rowItemSelected
-    index = selected[1]
+    index = m.list.itemSelected
     if index < m.users.count()
         m.top.picked = m.users[index]
     else
-        m.top.picked = { "add": true }
+        showForm()
     end if
 end sub
 
+sub showForm()
+    m.adding = true
+    m.list.visible = false
+    m.status.visible = false
+    m.top.findNode("heading").visible = false
+    m.form.visible = true
+    ' a playing book is stopped before another user signs in
+    m.top.addingUser = true
+    m.form.setFocus(true)
+end sub
+
+sub showList()
+    m.adding = false
+    m.form.visible = false
+    m.list.visible = true
+    m.status.visible = true
+    m.top.findNode("heading").visible = true
+    m.list.setFocus(true)
+end sub
+
+sub onFormClosed()
+    showList()
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
+    if m.adding then return false
     if press and key = "options"
-        focused = m.list.rowItemFocused
-        if focused <> invalid and focused.count() >= 2 and focused[1] < m.users.count()
-            m.top.removeRequested = m.users[focused[1]]
-        end if
+        index = m.list.itemFocused
+        if index >= 0 and index < m.users.count() then m.top.removeRequested = m.users[index]
         return true
     end if
     if press and key = "back" and m.top.cancellable

@@ -1,30 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="SignInScreen" extends="Group">
   <interface>
-    <field id="api" type="node" />
-    <field id="prefill" type="assocarray" onChange="onPrefill" />
-    <field id="notice" type="string" onChange="onNotice" />
-    <field id="signedIn" type="assocarray" />
-    <field id="cancellable" type="boolean" />
-    <field id="closed" type="boolean" alwaysNotify="true" />
+    <field id="api" type="node" alias="form.api" />
+    <field id="prefill" type="assocarray" alias="form.prefill" />
+    <field id="notice" type="string" alias="form.notice" />
+    <field id="signedIn" type="assocarray" alias="form.signedIn" />
+    <field id="cancellable" type="boolean" alias="form.cancellable" />
+    <field id="closed" type="boolean" alias="form.closed" alwaysNotify="true" />
     <function name="refresh" />
   </interface>
   <children>
     <Rectangle width="1920" height="1080" color="0x101014FF" />
-    <!-- brand panel: gradient and the shelf from the app icon -->
-    <Poster id="panel" uri="pkg:/images/signin_panel.png" width="806" height="1080" />
-    <Label id="brand" translation="[0,630]" width="806" horizAlign="center" font="font:LargeBoldSystemFont" color="0xF4EFE0FF" />
-    <Label id="tagline" translation="[103,720]" width="600" horizAlign="center" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xC8C8D0FF" />
-    <Label id="heading" translation="[926,120]" width="874" font="font:LargeBoldSystemFont" />
-    <MarkupList
-      id="form"
-      translation="[926,230]"
-      itemComponentName="SignInField"
-      itemSize="[874,104]"
-      itemSpacing="[0,14]"
-      numRows="5"
-      drawFocusFeedback="false" />
-    <Label id="warning" translation="[926,870]" width="874" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFD54FFF" />
-    <Label id="status" translation="[926,950]" width="874" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <BrandPanel />
+    <SignInForm id="form" translation="[926,0]" />
   </children>
 </component>
