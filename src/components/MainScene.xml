@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MainScene" extends="Scene">
+  <interface>
+    <field id="exitRequested" type="boolean" />
+  </interface>
+  <children>
+    <Group id="screens" />
+    <Label id="message" translation="[160,440]" width="1600" horizAlign="center" wrap="true" maxLines="3" />
+    <LabelList id="retryMenu" translation="[710,620]" itemSize="[500,64]" visible="false" />
+  </children>
+</component>

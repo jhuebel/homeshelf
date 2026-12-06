@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="ApiTask" extends="Task">
+  <interface>
+    <!-- A Node with fields op, params and response. Requests are handled one at a time. -->
+    <field id="request" type="node" alwaysNotify="true" />
+  </interface>
+</component>

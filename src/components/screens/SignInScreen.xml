@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SignInScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <field id="prefill" type="assocarray" onChange="onPrefill" />
+    <field id="notice" type="string" onChange="onNotice" />
+    <field id="signedIn" type="assocarray" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[160,100]" font="font:LargeBoldSystemFont" />
+    <LabelList id="form" translation="[160,220]" itemSize="[1600,72]" numRows="5" />
+    <Label id="warning" translation="[160,640]" width="1600" wrap="true" maxLines="2" font="font:SmallSystemFont" />
+    <Label id="status" translation="[160,760]" width="1600" wrap="true" maxLines="2" />
+  </children>
+</component>

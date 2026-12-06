@@ -1,0 +1,65 @@
+' Placeholder until the library screens exist: shows who is signed in and proves the API works.
+import "pkg:/source/lib/Messages.bs"
+
+sub init()
+    m.menu = m.top.findNode("menu")
+    content = CreateObject("roSGNode", "ContentNode")
+    content.createChild("ContentNode").title = tr("Refresh")
+    content.createChild("ContentNode").title = tr("Sign out")
+    m.menu.content = content
+    m.menu.observeField("itemSelected", "onSelect")
+    m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.menu.setFocus(true)
+end sub
+
+sub onAccount()
+    account = m.top.account
+    m.top.findNode("heading").text = tr("Signed in as") + " " + account.username
+    where = tr("remote address")
+    if account.isLocal then where = tr("home network address")
+    m.top.findNode("server").text = account.serverUrl + "  (" + where + ")"
+    loadLibraries()
+end sub
+
+sub loadLibraries()
+    m.top.findNode("libraries").text = tr("Loading libraries...")
+    send("get", { "path": "/api/libraries" }, "onLibraries")
+end sub
+
+sub send(op as string, params as object, callback as string)
+    request = CreateObject("roSGNode", "Node")
+    request.addFields({ "op": op, "params": params })
+    request.addField("response", "assocarray", false)
+    request.observeField("response", callback)
+    m.pending = request
+    m.top.api.request = request
+end sub
+
+sub onLibraries(event as object)
+    response = event.getData()
+    label = m.top.findNode("libraries")
+    if not response.ok
+        label.text = messages.forError(response.error)
+        return
+    end if
+    lines = [tr("Libraries:")]
+    for each library in response.data.libraries
+        lines.push("   " + library.name)
+    end for
+    label.text = lines.join(Chr(10))
+end sub
+
+sub onSelect()
+    if m.menu.itemSelected = 0
+        loadLibraries()
+    else
+        send("signOut", {}, "onSignedOut")
+    end if
+end sub
+
+sub onSignedOut()
+    m.top.signedOut = true
+end sub

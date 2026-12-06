@@ -1,0 +1,39 @@
+namespace urls
+
+    ' Tidy a server address typed with a remote. Returns "" for blank input.
+    function normalize(input as string, defaultScheme as string) as string
+        url = input.trim()
+        if url = "" then return ""
+        lower = LCase(url)
+        if lower.left(7) = "http://"
+            url = "http://" + url.mid(7)
+        else if lower.left(8) = "https://"
+            url = "https://" + url.mid(8)
+        else
+            url = defaultScheme + "://" + url
+        end if
+        while url.right(1) = "/" and url.right(3) <> "://"
+            url = url.left(url.len() - 1)
+        end while
+        if url.right(3) = "://" then return ""
+        return url
+    end function
+
+    function isPlainHttp(url as string) as boolean
+        return LCase(url).left(7) = "http://"
+    end function
+
+    ' True when a dotted version such as "2.38.0" is the minimum or newer.
+    function versionAtLeast(version as string, minimum as string) as boolean
+        have = version.split(".")
+        want = minimum.split(".")
+        for i = 0 to want.count() - 1
+            part = 0
+            if i < have.count() then part = Val(have[i], 10)
+            if part > Val(want[i], 10) then return true
+            if part < Val(want[i], 10) then return false
+        end for
+        return true
+    end function
+
+end namespace

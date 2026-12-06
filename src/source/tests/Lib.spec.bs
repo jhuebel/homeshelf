@@ -1,0 +1,80 @@
+import "pkg:/source/lib/Urls.bs"
+import "pkg:/source/lib/Accounts.bs"
+
+namespace tests
+
+    @suite("Urls")
+    class UrlsTests extends rooibos.BaseTestSuite
+
+        @describe("normalize")
+
+        @it("adds the default scheme and trims slashes")
+        function _()
+            m.assertEqual(urls.normalize("  abs.example.com/ ", "https"), "https://abs.example.com")
+            m.assertEqual(urls.normalize("192.168.1.5:13378", "http"), "http://192.168.1.5:13378")
+        end function
+
+        @it("keeps a given scheme and sub-path")
+        function _()
+            m.assertEqual(urls.normalize("HTTP://host/audiobookshelf//", "https"), "http://host/audiobookshelf")
+        end function
+
+        @it("returns blank for blank or scheme-only input")
+        function _()
+            m.assertEqual(urls.normalize("   ", "https"), "")
+            m.assertEqual(urls.normalize("https://", "https"), "")
+        end function
+
+        @describe("versionAtLeast")
+
+        @it("compares numerically")
+        function _()
+            m.assertTrue(urls.versionAtLeast("2.38.0", "2.26.0"))
+            m.assertTrue(urls.versionAtLeast("2.26.0", "2.26.0"))
+            m.assertFalse(urls.versionAtLeast("2.9.9", "2.26.0"))
+        end function
+
+    end class
+
+    @suite("Accounts")
+    class AccountsTests extends rooibos.BaseTestSuite
+
+        @describe("store")
+
+        @it("replaces an account with the same id and remembers it")
+        function _()
+            data = accounts.parse("")
+            accounts.upsert(data, { "id": "a", "refreshToken": "one" })
+            accounts.upsert(data, { "id": "b", "refreshToken": "x" })
+            accounts.upsert(data, { "id": "a", "refreshToken": "two" })
+            m.assertEqual(data.accounts.count(), 2)
+            m.assertEqual(data.lastId, "a")
+            m.assertEqual(accounts.find(data, "a").refreshToken, "two")
+        end function
+
+        @it("survives a round trip through JSON")
+        function _()
+            data = accounts.parse("")
+            accounts.upsert(data, { "id": "a", "refreshToken": "one" })
+            copy = accounts.parse(FormatJson(data))
+            m.assertEqual(copy.lastId, "a")
+            m.assertEqual(accounts.find(copy, "a").refreshToken, "one")
+        end function
+
+        @it("clears the last id when that account is removed")
+        function _()
+            data = accounts.parse("")
+            accounts.upsert(data, { "id": "a" })
+            accounts.remove(data, "a")
+            m.assertEqual(data.accounts.count(), 0)
+            m.assertEqual(data.lastId, "")
+        end function
+
+        @it("ignores damaged storage")
+        function _()
+            m.assertEqual(accounts.parse("not json").accounts.count(), 0)
+        end function
+
+    end class
+
+end namespace

@@ -1,0 +1,6 @@
+.env
+captures/
+out/
+node_modules/
+__pycache__/
+spike/config.json

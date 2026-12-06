@@ -1,0 +1,9 @@
+{
+  "rootDir": "src",
+  "files": ["manifest", "source/**/*.*", "components/**/*.*"],
+  "stagingDir": "out/test-staging",
+  "createPackage": false,
+  "autoImportComponentScript": true,
+  "plugins": ["rooibos-roku"],
+  "rooibos": { "showOnlyFailures": false, "isRecordingCodeCoverage": false }
+}

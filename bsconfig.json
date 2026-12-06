@@ -1,0 +1,7 @@
+{
+  "rootDir": "src",
+  "files": ["manifest", "source/**/*.*", "components/**/*.*", "!source/tests/**"],
+  "stagingDir": "out/staging",
+  "createPackage": false,
+  "autoImportComponentScript": true
+}

@@ -1,0 +1,59 @@
+' Saved accounts. Only addresses, names and the refresh token are stored, never a password.
+' JSON keys are quoted so their case survives.
+namespace accounts
+
+    function emptyData() as object
+        return { "version": 1, "lastId": "", "accounts": [] }
+    end function
+
+    function parse(text as string) as object
+        if text <> ""
+            data = ParseJson(text)
+            if data <> invalid and data.accounts <> invalid then return data
+        end if
+        return accounts.emptyData()
+    end function
+
+    function makeId(userId as string, localUrl as string, remoteUrl as string) as string
+        server = remoteUrl
+        if server = "" then server = localUrl
+        return userId + "@" + server
+    end function
+
+    function find(data as object, id as string) as dynamic
+        for each account in data.accounts
+            if account.id = id then return account
+        end for
+        return invalid
+    end function
+
+    ' Add or replace an account and make it the last used one.
+    sub upsert(data as object, account as object)
+        accounts.remove(data, account.id)
+        data.accounts.push(account)
+        data["lastId"] = account.id
+    end sub
+
+    sub remove(data as object, id as string)
+        kept = []
+        for each account in data.accounts
+            if account.id <> id then kept.push(account)
+        end for
+        data["accounts"] = kept
+        if data.lastId = id then data["lastId"] = ""
+    end sub
+
+    function load() as object
+        section = CreateObject("roRegistrySection", "absrock")
+        text = ""
+        if section.Exists("accounts") then text = section.Read("accounts")
+        return accounts.parse(text)
+    end function
+
+    function save(data as object) as boolean
+        section = CreateObject("roRegistrySection", "absrock")
+        if not section.Write("accounts", FormatJson(data)) then return false
+        return section.Flush()
+    end function
+
+end namespace

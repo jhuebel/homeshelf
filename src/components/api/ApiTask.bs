@@ -1,0 +1,224 @@
+' The only code that talks to the server. Handling one request at a time means two
+' requests can never refresh the rotating refresh token at once.
+import "pkg:/source/lib/Urls.bs"
+import "pkg:/source/lib/Accounts.bs"
+
+sub init()
+    m.port = CreateObject("roMessagePort")
+    ' observe before the task starts so early requests are not lost
+    m.top.observeField("request", m.port)
+    m.top.functionName = "serve"
+    m.top.control = "RUN"
+end sub
+
+sub serve()
+    m.account = invalid
+    m.baseUrl = ""
+    m.accessToken = ""
+    while true
+        msg = wait(0, m.port)
+        if type(msg) = "roSGNodeEvent"
+            request = msg.getData()
+            if request <> invalid and isUnanswered(request) then request.response = handle(request.op, request.params)
+        end if
+    end while
+end sub
+
+' Writing the reply onto the request node notifies us again, so skip answered requests.
+function isUnanswered(request as object) as boolean
+    reply = request.response
+    if reply = invalid then return true
+    return reply.count() = 0
+end function
+
+function handle(op as string, params as object) as object
+    if op = "restore" then return restore()
+    if op = "signIn" then return signIn(params)
+    if op = "signOut" then return signOut()
+    if op = "get" then return authorized("GET", params.path, "")
+    return failure("badRequest")
+end function
+
+function success(data as dynamic) as object
+    return { "ok": true, "error": "", "data": data }
+end function
+
+function failure(code as string, data = invalid as dynamic) as object
+    print "[api] failed: "; code
+    return { "ok": false, "error": code, "data": data }
+end function
+
+function accountSummary() as object
+    return {
+        "username": m.account.username,
+        "serverUrl": m.baseUrl,
+        "isLocal": m.baseUrl = m.account.localUrl
+    }
+end function
+
+' ---- operations
+
+function restore() as object
+    data = accounts.load()
+    account = accounts.find(data, data.lastId)
+    if account = invalid then return failure("noAccount")
+    m.account = account
+    saved = { "username": account.username, "localUrl": account.localUrl, "remoteUrl": account.remoteUrl }
+    if account.refreshToken = "" then return failure("expired", saved)
+
+    server = chooseServer(account.localUrl, account.remoteUrl)
+    if not server.ok then return failure(server.error, saved)
+    m.baseUrl = server.data
+    result = refresh()
+    if not result.ok then return failure(result.error, saved)
+    return success(accountSummary())
+end function
+
+function signIn(params as object) as object
+    localUrl = urls.normalize(params.localUrl, "http")
+    remoteUrl = urls.normalize(params.remoteUrl, "https")
+    if localUrl = "" and remoteUrl = "" then return failure("noAddress")
+    server = chooseServer(localUrl, remoteUrl)
+    if not server.ok then return server
+
+    body = FormatJson({ "username": params.username, "password": params.password })
+    res = http("POST", server.data + "/login", { "x-return-tokens": "true" }, body, 20000)
+    if res.status = 401 then return failure("badCredentials")
+    if res.status = 429 then return failure("rateLimited")
+    if res.status <> 200 then return failure(errorFor(res.status))
+    json = ParseJson(res.body)
+    if json = invalid or json.user = invalid or json.user.refreshToken = invalid then return failure("badResponse")
+
+    m.account = {
+        "id": accounts.makeId(json.user.id, localUrl, remoteUrl),
+        "userId": json.user.id,
+        "username": json.user.username,
+        "localUrl": localUrl,
+        "remoteUrl": remoteUrl,
+        "refreshToken": json.user.refreshToken
+    }
+    m.baseUrl = server.data
+    m.accessToken = json.user.accessToken
+    if not storeAccount() then return failure("storage")
+    return success(accountSummary())
+end function
+
+function signOut() as object
+    if m.account <> invalid
+        if m.baseUrl <> "" and m.account.refreshToken <> ""
+            http("POST", m.baseUrl + "/logout", { "x-refresh-token": m.account.refreshToken }, "", 8000)
+        end if
+        data = accounts.load()
+        accounts.remove(data, m.account.id)
+        accounts.save(data)
+    end if
+    m.account = invalid
+    m.accessToken = ""
+    m.baseUrl = ""
+    return success(invalid)
+end function
+
+' ---- helpers
+
+function storeAccount() as boolean
+    data = accounts.load()
+    accounts.upsert(data, m.account)
+    return accounts.save(data)
+end function
+
+' Prefer the local address; fall back to the remote one.
+function chooseServer(localUrl as string, remoteUrl as string) as object
+    lastError = "unreachable"
+    for each candidate in [{ url: localUrl, timeout: 3000 }, { url: remoteUrl, timeout: 12000 }]
+        if candidate.url <> ""
+            res = http("GET", candidate.url + "/status", {}, "", candidate.timeout)
+            if res.status = 200
+                json = ParseJson(res.body)
+                if json = invalid or json.app <> "audiobookshelf"
+                    lastError = "notAudiobookshelf"
+                else if json.serverVersion = invalid or not urls.versionAtLeast(json.serverVersion, "2.26.0")
+                    lastError = "serverTooOld"
+                else
+                    return success(candidate.url)
+                end if
+            end if
+        end if
+    end for
+    return failure(lastError)
+end function
+
+function refresh() as object
+    res = http("POST", m.baseUrl + "/auth/refresh", { "x-refresh-token": m.account.refreshToken }, "", 20000)
+    if res.status = 401
+        m.account["refreshToken"] = ""
+        m.accessToken = ""
+        storeAccount()
+        return failure("expired")
+    end if
+    ' keep the token on network or server errors; only a 401 means it is dead
+    if res.status <> 200 then return failure(errorFor(res.status))
+    json = ParseJson(res.body)
+    if json = invalid or json.user = invalid or json.user.refreshToken = invalid then return failure("badResponse")
+    ' the refresh token rotates: save the new one before doing anything else
+    m.account["refreshToken"] = json.user.refreshToken
+    m.accessToken = json.user.accessToken
+    if not storeAccount() then return failure("storage")
+    return success(invalid)
+end function
+
+' A request with the access token, refreshed once if the server rejects it.
+function authorized(method as string, path as string, body as string, retried = false as boolean) as object
+    if m.account = invalid then return failure("noAccount")
+    res = http(method, m.baseUrl + path, { "Authorization": "Bearer " + m.accessToken }, body, 20000)
+    if res.status = 401 and not retried
+        result = refresh()
+        if not result.ok then return result
+        return authorized(method, path, body, true)
+    end if
+    ' the network may have changed (home vs away); only repeat requests that are safe to repeat
+    if res.status <= 0 and method = "GET" and not retried
+        server = chooseServer(m.account.localUrl, m.account.remoteUrl)
+        if not server.ok then return server
+        m.baseUrl = server.data
+        return authorized(method, path, body, true)
+    end if
+    if res.status < 200 or res.status >= 300 then return failure(errorFor(res.status))
+    return success(ParseJson(res.body))
+end function
+
+function errorFor(status as integer) as string
+    if status <= 0 then return "unreachable"
+    return "http" + status.toStr()
+end function
+
+' status is 0 or negative when no HTTP response arrived. Never log headers or bodies.
+function http(method as string, url as string, headers as object, body as string, timeout as integer) as object
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    transfer.SetUrl(url)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.RetainBodyOnError(true)
+    transfer.EnableEncodings(true)
+    transfer.AddHeader("Content-Type", "application/json")
+    for each name in headers
+        transfer.AddHeader(name, headers[name])
+    end for
+
+    started = false
+    if method = "GET"
+        started = transfer.AsyncGetToString()
+    else
+        transfer.SetRequest(method)
+        started = transfer.AsyncPostFromString(body)
+    end if
+    if started
+        msg = wait(timeout, port)
+        if type(msg) = "roUrlEvent"
+            return { status: msg.GetResponseCode(), body: msg.GetString() }
+        end if
+        transfer.AsyncCancel()
+    end if
+    return { status: 0, body: "" }
+end function

@@ -1,0 +1,95 @@
+import "pkg:/source/lib/Messages.bs"
+
+sub init()
+    m.screens = m.top.findNode("screens")
+    m.message = m.top.findNode("message")
+    m.retryMenu = m.top.findNode("retryMenu")
+    m.retryMenu.observeField("itemSelected", "onRetryMenu")
+    m.api = CreateObject("roSGNode", "ApiTask")
+    m.saved = invalid
+    m.top.setFocus(true)
+    restoreSession()
+    m.top.signalBeacon("AppLaunchComplete")
+end sub
+
+sub restoreSession()
+    clearScreens()
+    m.message.text = tr("Connecting...")
+    send("restore", {}, "onRestored")
+end sub
+
+sub send(op as string, params as object, callback as string)
+    request = CreateObject("roSGNode", "Node")
+    request.addFields({ "op": op, "params": params })
+    request.addField("response", "assocarray", false)
+    request.observeField("response", callback)
+    m.pending = request
+    m.api.request = request
+end sub
+
+sub onRestored(event as object)
+    response = event.getData()
+    if response.ok
+        showHome(response.data)
+        return
+    end if
+    m.saved = response.data
+    if response.error = "noAccount"
+        showSignIn("")
+    else if response.error = "expired"
+        showSignIn(tr("Your sign-in expired. Please enter your password again."))
+    else
+        m.message.text = messages.forError(response.error)
+        content = CreateObject("roSGNode", "ContentNode")
+        content.createChild("ContentNode").title = tr("Try again")
+        content.createChild("ContentNode").title = tr("Change sign-in details")
+        m.retryMenu.content = content
+        m.retryMenu.visible = true
+        m.retryMenu.setFocus(true)
+    end if
+end sub
+
+sub onRetryMenu()
+    if m.retryMenu.itemSelected = 0
+        restoreSession()
+    else
+        showSignIn("")
+    end if
+end sub
+
+sub clearScreens()
+    m.screens.removeChildrenIndex(m.screens.getChildCount(), 0)
+    m.retryMenu.visible = false
+    m.message.text = ""
+end sub
+
+sub showSignIn(notice as string)
+    clearScreens()
+    screen = m.screens.createChild("SignInScreen")
+    screen.api = m.api
+    prefill = m.saved
+    ' development builds may carry dev.json with addresses and user name (never a password)
+    if prefill = invalid then prefill = ParseJson(ReadAsciiFile("pkg:/dev.json"))
+    if prefill <> invalid then screen.prefill = prefill
+    screen.notice = notice
+    screen.observeField("signedIn", "onSignedIn")
+    screen.setFocus(true)
+end sub
+
+sub onSignedIn(event as object)
+    showHome(event.getData())
+end sub
+
+sub showHome(account as object)
+    clearScreens()
+    screen = m.screens.createChild("HomeScreen")
+    screen.api = m.api
+    screen.observeField("signedOut", "onSignedOut")
+    screen.account = account
+    screen.setFocus(true)
+end sub
+
+sub onSignedOut()
+    m.saved = invalid
+    showSignIn("")
+end sub

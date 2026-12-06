@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="HomeScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <field id="account" type="assocarray" onChange="onAccount" />
+    <field id="signedOut" type="boolean" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[160,100]" font="font:LargeBoldSystemFont" />
+    <Label id="server" translation="[160,180]" width="1600" font="font:SmallSystemFont" />
+    <Label id="libraries" translation="[160,300]" width="1600" wrap="true" maxLines="10" />
+    <LabelList id="menu" translation="[160,820]" itemSize="[500,64]" />
+  </children>
+</component>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SpikeScene" extends="Scene">
+  <children>
+    <Label id="status" translation="[80,40]" width="1760" />
+    <LabelList id="menu" translation="[80,120]" itemSize="[640,56]" numRows="12" />
+    <Label id="log" translation="[780,120]" width="1060" height="900" wrap="true" font="font:SmallestSystemFont" />
+    <Group id="keys" focusable="true" />
+    <Timer id="tick" duration="1" repeat="true" />
+  </children>
+  <script type="text/brightscript" uri="SpikeScene.brs" />
+</component>

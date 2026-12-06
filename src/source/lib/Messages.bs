@@ -1,0 +1,16 @@
+' User-facing text for error codes from ApiTask.
+namespace messages
+
+    function forError(code as string) as string
+        if code = "unreachable" then return tr("Can't reach the server. Check the address and your network.")
+        if code = "badCredentials" then return tr("Wrong user name or password.")
+        if code = "rateLimited" then return tr("Too many attempts. Wait a few minutes and try again.")
+        if code = "noAddress" then return tr("Enter at least one server address.")
+        if code = "notAudiobookshelf" then return tr("That address is not an Audiobookshelf server.")
+        if code = "serverTooOld" then return tr("This app needs Audiobookshelf 2.26.0 or newer.")
+        if code = "storage" then return tr("Couldn't save your sign-in on this Roku.")
+        if code = "expired" then return tr("Your sign-in expired. Please enter your password again.")
+        return tr("Something went wrong.") + " (" + code + ")"
+    end function
+
+end namespace
