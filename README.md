@@ -109,5 +109,9 @@ Homeshelf follows git flow.
 - The version number is set in `src/manifest` (and `package.json`); the app reads it from the manifest to show it in the sidebar and to tell the server.
 - `spike/`: the throwaway test app used to check what the Roku can do before the real app was built.
 
+## Privacy and terms
+Homeshelf talks only to your own Audiobookshelf server and sends nothing to anyone else. Read the
+[privacy policy](docs/PRIVACY-POLICY.md) and the [terms of use](docs/TERMS-OF-USE.md).
+
 ## License
 [MIT](LICENSE).
