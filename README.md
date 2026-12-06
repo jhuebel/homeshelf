@@ -8,6 +8,10 @@ Browse your library and listen from the couch, with your progress kept in sync w
 > Homeshelf is an independent project. It is not made by, affiliated with, or endorsed by
 > Audiobookshelf or Roku. "Roku" is a trademark of Roku, Inc.
 
+If you enjoy Homeshelf, you can support its development:
+
+<a href="https://buymeacoffee.com/jhuebel"><img src="https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee"></a>
+
 ## Features
 - Sign in with a server address (a home-network address and a remote one, if you have both)
   and your Audiobookshelf user name and password. Several users can share one Roku, each with
