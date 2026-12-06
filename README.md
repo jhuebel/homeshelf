@@ -2,8 +2,6 @@
   <img src="src/images/icon_focus_fhd.png" alt="Homeshelf app icon: six coloured books on a shelf" width="320">
 </p>
 
-<h1 align="center">Homeshelf</h1>
-
 An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook player for Roku.
 Browse your library and listen from the couch, with your progress kept in sync with the server.
 
