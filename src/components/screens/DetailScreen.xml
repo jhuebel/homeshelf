@@ -8,17 +8,20 @@
     <function name="refresh" />
   </interface>
   <children>
-    <Poster id="cover" translation="[120,200]" width="520" height="520" loadDisplayMode="scaleToFit" />
-    <LayoutGroup translation="[720,200]" itemSpacings="[16]">
-      <Label id="title" width="1080" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
-      <Label id="series" width="1080" font="font:SmallSystemFont" />
-      <Label id="author" width="1080" />
-      <Label id="narrator" width="1080" font="font:SmallSystemFont" />
-      <Label id="facts" width="1080" font="font:SmallSystemFont" />
-      <Label id="progress" width="1080" font="font:SmallSystemFont" color="0xFFD54FFF" />
-      <Label id="description" width="1080" wrap="true" maxLines="8" font="font:SmallestSystemFont" />
+    <!-- holds focus so remote keys reach this screen -->
+    <Group id="keys" focusable="true" />
+    <Wash id="wash" />
+    <Poster id="cover" translation="[120,150]" width="680" height="560" loadDisplayMode="scaleToFit" />
+    <LayoutGroup translation="[880,190]" itemSpacings="[10]">
+      <Label id="title" width="940" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
+      <Label id="series" width="940" font="font:SmallSystemFont" color="0xFFD54FFF" />
+      <Label id="author" width="940" />
+      <Label id="narrator" width="940" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+      <Label id="facts" width="940" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+      <Label id="progress" width="940" font="font:SmallSystemFont" color="0xFFD54FFF" />
+      <Label id="description" width="940" wrap="true" maxLines="8" font="font:SmallestSystemFont" />
     </LayoutGroup>
-    <LabelList id="actions" translation="[120,760]" itemSize="[520,64]" numRows="3" vertFocusAnimationStyle="floatingFocus" />
-    <Label id="status" translation="[720,600]" width="1080" wrap="true" maxLines="2" />
+    <Group id="actions" translation="[180,750]" />
+    <Label id="status" translation="[880,600]" width="940" wrap="true" maxLines="2" />
   </children>
 </component>

@@ -1,6 +1,9 @@
-# ABSRock
+# Homeshelf
 
-Audiobookshelf audiobook player for Roku. Currently at milestone 6: speed, sleep timer, bookmarks, users and PINs.
+Homeshelf: an unofficial Audiobookshelf audiobook player for Roku. Version 1 features are in; the visual redesign is under way.
+
+Press **Left** on the first cover of a row (home or a grid) for the sidebar with libraries,
+browsing and account actions.
 Needs Audiobookshelf 2.26.0 or newer.
 
 ## Build and run

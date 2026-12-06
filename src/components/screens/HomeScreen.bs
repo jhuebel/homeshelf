@@ -1,27 +1,26 @@
-' Home shelves for one library, with a row of actions above them.
-' Up from the first shelf reaches the actions.
+' Home: details of the highlighted entry above the shelves of one library. Navigation
+' lives in the sidebar, which MainScene opens with Left from the first cover.
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 import "pkg:/source/lib/Books.bs"
 
 sub init()
-    for each id in ["menuKeys", "menu", "status", "rows", "picker", "pickerList", "heading"]
+    for each id in ["emptyKeys", "status", "rows", "server", "wash", "title", "series", "people", "facts", "description", "cover", "settle"]
         m[id] = m.top.findNode(id)
     end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+    ' wait for scrolling to pause before loading a cover and colour
+    m.settle.observeField("fire", "showDetails")
+    m.rows.observeField("rowItemFocused", "onFocusMoved")
     m.rows.observeField("rowItemSelected", "onBookSelected")
-    m.pickerList.observeField("itemSelected", "onPicked")
-    m.pickerMode = ""
     m.top.observeField("focusedChild", "onFocus")
     m.libraries = []
     m.library = invalid
-    m.actions = []
-    m.actionIndex = 0
-    m.inMenu = true
     m.hasShelves = false
-    m.userMoved = false
     m.keepId = ""
-    m.sincePick = invalid
-    buildMenu()
+    m.info = []
+    m.who = ""
 end sub
 
 sub onFocus()
@@ -29,22 +28,19 @@ sub onFocus()
 end sub
 
 sub focusCurrent()
-    if m.picker.visible
-        m.pickerList.setFocus(true)
-    else if m.inMenu
-        m.menuKeys.setFocus(true)
-    else
+    if m.hasShelves
         m.rows.setFocus(true)
+    else
+        m.emptyKeys.setFocus(true)
     end if
-    paintMenu()
 end sub
 
 sub onAccount()
     account = m.top.account
     where = tr("remote")
     if account.isLocal then where = tr("home network")
-    m.top.findNode("server").text = account.username + "  -  " + where
-    m.top.hasPin = account.hasPin
+    m.who = account.username + "  -  " + where
+    m.server.text = m.who + "        " + tr("Left: menu")
     m.status.text = tr("Loading...")
     sendRequest(m.top.api, "get", { "path": "/api/libraries" }, "onLibraries")
 end sub
@@ -59,6 +55,11 @@ sub onLibraries(event as object)
     for each library in response.data.libraries
         if library.mediaType = "book" then m.libraries.push(library)
     end for
+    names = []
+    for each library in m.libraries
+        names.push({ "id": library.id, "name": library.name })
+    end for
+    m.top.libraries = names
     if m.libraries.count() = 0
         m.status.text = tr("No book library is available to this user.")
         return
@@ -72,12 +73,24 @@ end sub
 
 sub useLibrary(library as object)
     m.library = library
-    m.heading.text = library.name
+    m.top.libraryId = library.id
+    m.server.text = library.name + "   -   " + m.who + "        " + tr("Left: menu")
+    clearDetails()
     m.hasShelves = false
     m.rows.content = invalid
     m.status.text = tr("Loading...")
-    buildMenu()
+    if m.top.isInFocusChain() then focusCurrent()
     loadShelves()
+end sub
+
+sub selectLibrary(id as string)
+    if m.library <> invalid and m.library.id = id then return
+    for each library in m.libraries
+        if library.id = id
+            sendRequest(m.top.api, "setLibrary", { "libraryId": id }, "")
+            useLibrary(library)
+        end if
+    end for
 end sub
 
 sub loadShelves()
@@ -95,10 +108,15 @@ sub onShelves(event as object)
     shelves = books.homeShelves(response.data)
     previous = m.rows.rowItemFocused
     root = CreateObject("roSGNode", "ContentNode")
+    words = { "book": tr("Book"), "books": tr("books"), "readBy": tr("Read by"), "others": tr("and others") }
+    m.info = []
     for each shelf in shelves
         row = root.createChild("ContentNode")
         row.title = shelf.title
+        details = []
+        m.info.push(details)
         for each item in shelf.items
+            details.push(books.describe(shelf.kind, item, response.baseUrl, words))
             if shelf.kind = "book"
                 row.appendChild(books.itemNode(item, response.baseUrl))
             else
@@ -111,7 +129,6 @@ sub onShelves(event as object)
     m.status.text = ""
     if not m.hasShelves
         m.status.text = tr("This library has no books yet.")
-        m.inMenu = true
     else if previous <> invalid and previous.count() = 2 and previous[0] >= 0
         ' keep the same book selected even if it moved; otherwise keep the position
         target = invalid
@@ -124,52 +141,77 @@ sub onShelves(event as object)
         if target <> invalid then m.rows.jumpToRowItem = target
     end if
     m.keepId = ""
-    ' start on the shelves unless the user has already chosen where to be
-    if m.hasShelves and not m.userMoved then m.inMenu = false
+    showDetails()
     if m.top.isInFocusChain() then focusCurrent()
+end sub
+
+sub onFocusMoved()
+    m.settle.control = "stop"
+    m.settle.control = "start"
+end sub
+
+sub clearDetails()
+    m.info = []
+    for each label in [m.title, m.series, m.people, m.facts, m.description]
+        label.text = ""
+    end for
+    m.cover.uri = ""
+    m.wash.uri = ""
+end sub
+
+' The top of the screen follows the highlighted shelf entry.
+sub showDetails()
+    if m.rows.content = invalid or m.info.count() = 0 then return
+    focused = m.rows.rowItemFocused
+    row = 0
+    column = 0
+    if focused <> invalid and focused.count() = 2
+        if focused[0] >= 0 then row = focused[0]
+        if focused[1] >= 0 then column = focused[1]
+    end if
+    if row >= m.info.count() then return
+    if column >= m.info[row].count() then return
+    info = m.info[row][column]
+    m.title.text = info.title
+    m.series.text = info.series
+    m.people.text = info.people
+    m.facts.text = info.facts
+    m.description.text = info.description
+    m.cover.uri = info.cover
+    m.wash.uri = info.wash
+    if info.seriesId <> "" and info.people = "" then loadSeriesAuthors(info, row, column)
+end sub
+
+' The series shelf leaves authors blank, so ask for the series' books once.
+sub loadSeriesAuthors(info as object, row as integer, column as integer)
+    if info.asked = true then return
+    info.asked = true
+    path = "/api/libraries/" + m.library.id + "/items?filter=" + books.filterValue("series", info.seriesId) + "&limit=20&page=0&minified=1"
+    sendRequest(m.top.api, "get", { "path": path, "seriesId": info.seriesId, "row": row, "column": column }, "onSeriesAuthors")
+end sub
+
+sub onSeriesAuthors(event as object)
+    params = event.getRoSGNode().params
+    response = event.getData()
+    ' the shelves may have been reloaded since this was asked
+    if params.row >= m.info.count() then return
+    if params.column >= m.info[params.row].count() then return
+    info = m.info[params.row][params.column]
+    if info.seriesId <> params.seriesId then return
+    if not response.ok
+        info.asked = false
+        return
+    end if
+    info.people = books.authorsOf(response.data.results, tr("and others"))
+    focused = m.rows.rowItemFocused
+    if focused <> invalid and focused.count() = 2
+        if focused[0] = params.row and focused[1] = params.column then m.people.text = info.people
+    end if
 end sub
 
 ' Called when the user returns from another screen.
 sub refresh(unused as dynamic)
     if m.library <> invalid then loadShelves()
-end sub
-
-sub buildMenu()
-    m.actions = []
-    if m.library <> invalid
-        m.actions.push({ id: "all", title: tr("All books") })
-        m.actions.push({ id: "series", title: tr("Series") })
-        m.actions.push({ id: "authors", title: tr("Authors") })
-        m.actions.push({ id: "collections", title: tr("Collections") })
-        m.actions.push({ id: "search", title: tr("Search") })
-        if m.libraries.count() > 1 then m.actions.push({ id: "libraries", title: tr("Library") })
-    end if
-    m.actions.push({ id: "account", title: tr("Account") })
-    m.menu.removeChildrenIndex(m.menu.getChildCount(), 0)
-    ' space the entries by their own width (measured bold, the widest they get) so all fit
-    x = 0
-    for i = 0 to m.actions.count() - 1
-        label = m.menu.createChild("Label")
-        label.font = "font:MediumBoldSystemFont"
-        label.text = m.actions[i].title
-        label.translation = [x, 0]
-        x = x + label.boundingRect().width + 36
-    end for
-    if m.actionIndex >= m.actions.count() then m.actionIndex = 0
-    paintMenu()
-end sub
-
-sub paintMenu()
-    for i = 0 to m.menu.getChildCount() - 1
-        label = m.menu.getChild(i)
-        if m.inMenu and i = m.actionIndex
-            label.color = "0xFFD54FFF"
-            label.font = "font:MediumBoldSystemFont"
-        else
-            label.color = "0xC0C0C8FF"
-            label.font = "font:MediumSystemFont"
-        end if
-    end for
 end sub
 
 sub onBookSelected()
@@ -178,106 +220,3 @@ sub onBookSelected()
     m.keepId = item.id
     m.top.navigate = books.target(item, m.library.id)
 end sub
-
-sub activate(action as string)
-    if action = "all"
-        m.top.navigate = { "screen": "library", "kind": "books", "libraryId": m.library.id, "name": m.library.name }
-    else if action = "series" or action = "authors" or action = "collections"
-        title = m.actions[m.actionIndex].title
-        m.top.navigate = { "screen": "library", "kind": action, "libraryId": m.library.id, "name": title }
-    else if action = "search"
-        m.top.navigate = { "screen": "search", "libraryId": m.library.id }
-    else if action = "libraries"
-        names = []
-        for each library in m.libraries
-            names.push(library.name)
-        end for
-        showPicker("libraries", tr("Libraries"), names)
-    else
-        m.accountItems = [{ id: "switch", title: tr("Switch user") }, { id: "add", title: tr("Add user") }]
-        if m.top.hasPin
-            m.accountItems.push({ id: "setpin", title: tr("Change PIN") })
-            m.accountItems.push({ id: "removepin", title: tr("Remove PIN") })
-        else
-            m.accountItems.push({ id: "setpin", title: tr("Set a PIN") })
-        end if
-        m.accountItems.push({ id: "signout", title: tr("Sign out") })
-        names = []
-        for each item in m.accountItems
-            names.push(item.title)
-        end for
-        showPicker("account", m.top.account.username, names)
-    end if
-end sub
-
-sub showPicker(mode as string, heading as string, names as object)
-    m.pickerMode = mode
-    m.top.findNode("pickerHeading").text = heading
-    content = CreateObject("roSGNode", "ContentNode")
-    for each name in names
-        content.createChild("ContentNode").title = name
-    end for
-    m.pickerList.content = content
-    m.picker.visible = true
-    m.pickerList.setFocus(true)
-end sub
-
-sub onPicked()
-    ' the same OK press can still reach onKeyEvent; do not let it reopen the menu
-    m.sincePick = CreateObject("roTimespan")
-    if m.pickerMode = "account"
-        action = m.accountItems[m.pickerList.itemSelected].id
-        m.picker.visible = false
-        focusCurrent()
-        m.top.accountAction = action
-        return
-    end if
-    library = m.libraries[m.pickerList.itemSelected]
-    m.picker.visible = false
-    m.inMenu = false
-    m.userMoved = false
-    m.menuKeys.setFocus(true)
-    sendRequest(m.top.api, "setLibrary", { "libraryId": library.id }, "")
-    useLibrary(library)
-end sub
-
-function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
-    if key = "OK" and m.sincePick <> invalid
-        if m.sincePick.TotalMilliseconds() < 400 then return true
-    end if
-    if m.picker.visible
-        if key = "back" or key = "left"
-            m.picker.visible = false
-            focusCurrent()
-        end if
-        return true
-    end if
-    if m.inMenu
-        if key = "left" and m.actionIndex > 0
-            m.actionIndex = m.actionIndex - 1
-        else if key = "right" and m.actionIndex < m.actions.count() - 1
-            m.actionIndex = m.actionIndex + 1
-        else if key = "OK"
-            activate(m.actions[m.actionIndex].id)
-            return true
-        else if key = "down" and m.hasShelves
-            m.inMenu = false
-            m.userMoved = true
-            focusCurrent()
-            return true
-        else
-            return false
-        end if
-        m.userMoved = true
-        paintMenu()
-        return true
-    end if
-    if key = "up"
-        m.inMenu = true
-        m.userMoved = true
-        focusCurrent()
-        return true
-    end if
-    return false
-end function

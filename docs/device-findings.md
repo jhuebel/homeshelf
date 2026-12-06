@@ -53,6 +53,11 @@ Time to create empty slots on the render thread with `createChildren`, and memor
 
 Not measured: slower Roku models, and the extra memory of filled slots (kept once loaded).
 
+## Lists and the console
+- `LabelList` accepted `SECTION` groups but drew no section titles, so the sidebar is drawn by hand.
+- After a network dropout the Roku can keep the old console connection and refuse new ones
+  ("Console connection is already in use") until it expires, which hides crash messages for a while.
+
 ## Still to test
 - Token refresh after more than an hour of playback, and recovery after a server restart mid-book.
 - Speed across a file change.

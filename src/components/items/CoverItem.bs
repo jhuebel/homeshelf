@@ -4,6 +4,7 @@ sub init()
     m.poster.initClientCertificates()
     m.title = m.top.findNode("title")
     m.placeholder = m.top.findNode("placeholder")
+    m.initials = m.top.findNode("initials")
     m.poster.observeField("loadStatus", "onLoad")
 end sub
 
@@ -16,6 +17,11 @@ sub onContent()
     if content = invalid then return
     m.poster.uri = content.hdPosterUrl
     m.title.text = content.title
+    m.initials.visible = false
+    if content.hasField("initials")
+        m.initials.text = content.initials
+        m.initials.visible = true
+    end if
     ' cells are reused, so the placeholder must follow the new image
     onLoad()
 end sub

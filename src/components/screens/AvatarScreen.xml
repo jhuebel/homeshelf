@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="AvatarScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" onChange="onParams" />
+    <field id="chosen" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+  </interface>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x101014FF" />
+    <Label id="heading" translation="[140,70]" width="1640" font="font:LargeBoldSystemFont" />
+    <Label id="hint" translation="[140,140]" width="1640" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <MarkupGrid
+      id="grid"
+      translation="[140,210]"
+      itemComponentName="AvatarTile"
+      numColumns="7"
+      numRows="3"
+      itemSize="[200,200]"
+      itemSpacing="[34,34]"
+      vertFocusAnimationStyle="floatingFocus" />
+  </children>
+</component>

@@ -170,6 +170,43 @@ namespace tests
             m.assertEqual(books.seriesLine(invalid, "Book"), "")
         end function
 
+        @it("gathers a book's details for the home screen")
+        function _()
+            words = { "book": "Book", "books": "books", "readBy": "Read by" }
+            entry = { "id": "i1", "media": { "duration": 3600, "metadata": { "title": "T", "authorName": "A", "narratorName": "N", "seriesName": "Saga #4", "publishedYear": "2004", "description": "<p>D</p>" } } }
+            info = books.describe("book", entry, "https://h", words)
+            m.assertEqual(info.series, "Saga, Book 4")
+            m.assertEqual(info.facts, "Read by N   -   1 h 0 min   -   2004")
+            m.assertEqual(info.description, "D")
+            m.assertEqual(info.wash, "https://h/api/items/i1/cover?width=4&format=jpeg")
+        end function
+
+        @it("lists a series' distinct authors")
+        function _()
+            book = function(name as string) as object
+                return { "media": { "metadata": { "authorName": name } } }
+            end function
+            m.assertEqual(books.authorsOf([book("A"), book(""), book("A"), book("B")], "and others"), "A, B")
+            m.assertEqual(books.authorsOf([book("A"), book("B"), book("C"), book("D")], "and others"), "A, B, C and others")
+            m.assertEqual(books.authorsOf(invalid, "and others"), "")
+        end function
+
+        @it("makes initials for authors without a photo")
+        function _()
+            m.assertEqual(books.initials("Anne Bishop"), "AB")
+            m.assertEqual(books.initials("William D. Arand"), "WA")
+            m.assertEqual(books.initials("Madonna"), "M")
+            m.assertEqual(books.initials("  "), "")
+        end function
+
+        @it("describes an author without a picture")
+        function _()
+            info = books.describe("authors", { "id": "a", "name": "N", "numBooks": 3, "imagePath": invalid }, "https://h", { "books": "books" })
+            m.assertEqual(info.facts, "3 books")
+            m.assertEqual(info.cover, "")
+            m.assertEqual(info.wash, "")
+        end function
+
         @it("tolerates missing metadata")
         function _()
             m.assertEqual(books.metadataText({ "id": "x" }, "title"), "")
@@ -255,6 +292,19 @@ namespace tests
             accounts.remove(data, "a")
             m.assertEqual(data.accounts.count(), 0)
             m.assertEqual(data.lastId, "")
+        end function
+
+        @it("gives each user an avatar, honouring a chosen one")
+        function _()
+            chosen = accounts.avatarOf({ "username": "anyone", "avatar": 5 })
+            m.assertEqual(chosen, 5)
+            first = accounts.avatarOf({ "username": "rokutest" })
+            second = accounts.avatarOf({ "username": "rokutest2" })
+            m.assertTrue(first >= 1 and first <= 30)
+            m.assertTrue(first <> second)
+            m.assertEqual(accounts.avatarOf({ "username": "x", "avatar": 99 }), accounts.avatarOf({ "username": "x" }))
+            m.assertEqual(accounts.avatarUri(3), "pkg:/images/avatars/avatar_03.png")
+            m.assertEqual(accounts.avatarUri(12), "pkg:/images/avatars/avatar_12.png")
         end function
 
         @it("ignores damaged storage")

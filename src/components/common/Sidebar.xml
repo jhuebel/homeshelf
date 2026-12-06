@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Sidebar" extends="Group">
+  <interface>
+    <!-- list of { title, entries: [{ action, title, current, id }] } -->
+    <field id="sections" type="array" onChange="onSections" alwaysNotify="true" />
+    <field id="chosen" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Group id="keys" focusable="true" />
+    <Rectangle width="1920" height="1080" color="0x00000080" />
+    <Rectangle width="520" height="1080" color="0x1C1C26FA" />
+    <Group id="content">
+      <Rectangle id="highlight" width="460" height="54" color="0xF0F0F4FF" />
+      <Group id="labels" />
+    </Group>
+  </children>
+</component>

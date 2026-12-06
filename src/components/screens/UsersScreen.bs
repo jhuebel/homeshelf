@@ -1,13 +1,14 @@
 ' Saved users on this Roku. Shows names only: nothing of a user is loaded until chosen.
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Accounts.bs"
 
 sub init()
     m.top.findNode("heading").text = tr("Who is listening?")
     m.list = m.top.findNode("list")
     m.status = m.top.findNode("status")
-    m.list.observeField("itemSelected", "onSelected")
-    m.list.observeField("itemFocused", "onMoved")
+    m.list.observeField("rowItemSelected", "onSelected")
+    m.list.observeField("rowItemFocused", "onMoved")
     m.top.observeField("focusedChild", "onFocus")
     m.users = []
     m.asked = false
@@ -39,23 +40,37 @@ sub onUsers(event as object)
         return
     end if
     m.users = response.data
-    content = CreateObject("roSGNode", "ContentNode")
+    row = CreateObject("roSGNode", "ContentNode")
     for each user in m.users
-        server = user.remoteUrl
-        if server = "" then server = user.localUrl
-        title = user.username + "   -   " + server
-        if user.current then title = title + "   (" + tr("signed in") + ")"
-        if user.hasPin then title = title + "   [" + tr("PIN") + "]"
-        content.createChild("ContentNode").title = title
+        tile = row.createChild("ContentNode")
+        tile.addFields({ "signedIn": user.current, "hasPin": user.hasPin })
+        tile.title = user.username
+        tile.hdPosterUrl = accounts.avatarUri(user.avatar)
     end for
-    content.createChild("ContentNode").title = tr("Add user")
-    m.list.content = content
+    add = row.createChild("ContentNode")
+    add.title = tr("Add user")
+    add.hdPosterUrl = "pkg:/images/avatars/add_user.png"
+    root = CreateObject("roSGNode", "ContentNode")
+    root.appendChild(row)
+    m.list.content = root
     print "[ui] users listed "; m.users.count(); ", list focused "; m.list.hasFocus()
     m.top.loaded = true
 end sub
 
 sub onMoved()
-    print "[ui] users row "; m.list.itemFocused
+    focused = m.list.rowItemFocused
+    if focused = invalid or focused.count() < 2 then return
+    index = focused[1]
+    m.status.text = ""
+    if index >= 0 and index < m.users.count()
+        user = m.users[index]
+        server = user.remoteUrl
+        if server = "" then server = user.localUrl
+        text = server
+        if user.current then text = tr("Signed in") + "   -   " + text
+        if user.hasPin then text = text + "   -   " + tr("PIN protected")
+        m.status.text = text
+    end if
 end sub
 
 ' take focus again after a dialog has closed
@@ -65,8 +80,16 @@ sub refocus(unused as dynamic)
     print "[ui] users refocus, list focused "; m.list.hasFocus()
 end sub
 
+' Move the highlight to a saved user, for example the one a PIN is being asked for.
+sub highlight(id as string)
+    for i = 0 to m.users.count() - 1
+        if m.users[i].id = id then m.list.jumpToRowItem = [0, i]
+    end for
+end sub
+
 sub onSelected()
-    index = m.list.itemSelected
+    selected = m.list.rowItemSelected
+    index = selected[1]
     if index < m.users.count()
         m.top.picked = m.users[index]
     else
@@ -75,7 +98,6 @@ sub onSelected()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if press then print "[ui] users key "; key; ", list focused "; m.list.hasFocus()
     if press and key = "back" and m.top.cancellable
         m.top.closed = true
         return true

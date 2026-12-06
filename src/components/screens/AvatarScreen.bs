@@ -1,0 +1,42 @@
+' Pick the picture that stands for you on the "Who is listening?" screen.
+import "pkg:/source/lib/Accounts.bs"
+
+sub init()
+    m.grid = m.top.findNode("grid")
+    m.top.findNode("heading").text = tr("Choose your picture")
+    m.top.findNode("hint").text = tr("OK to choose, Back to keep the current one")
+    m.grid.observeField("itemSelected", "onSelected")
+    m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.grid.setFocus(true)
+end sub
+
+sub onParams()
+    current = m.top.params.current
+    root = CreateObject("roSGNode", "ContentNode")
+    for n = 1 to accounts.avatarCount()
+        tile = root.createChild("ContentNode")
+        tile.addFields({ "chosen": n = current })
+        tile.hdPosterUrl = accounts.avatarUri(n)
+    end for
+    m.grid.content = root
+    if current >= 1 then m.grid.jumpToItem = current - 1
+end sub
+
+sub refresh(unused as dynamic)
+end sub
+
+sub onSelected()
+    m.top.chosen = { "avatar": m.grid.itemSelected + 1 }
+    m.top.closed = true
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function

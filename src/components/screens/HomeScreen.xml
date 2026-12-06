@@ -4,33 +4,42 @@
     <field id="api" type="node" />
     <field id="account" type="assocarray" onChange="onAccount" />
     <field id="navigate" type="assocarray" alwaysNotify="true" />
-    <field id="accountAction" type="string" alwaysNotify="true" />
-    <field id="hasPin" type="boolean" />
+    <!-- book libraries as { id, name }, and the one being shown; the sidebar reads these -->
+    <field id="libraries" type="array" />
+    <field id="libraryId" type="string" />
     <function name="refresh" />
+    <function name="selectLibrary" />
   </interface>
   <children>
-    <Group id="menuKeys" focusable="true" />
-    <Label id="heading" translation="[80,50]" width="600" font="font:LargeBoldSystemFont" />
-    <Label id="server" translation="[80,62]" width="1140" horizAlign="right" font="font:SmallestSystemFont" />
-    <Group id="menu" translation="[80,130]" />
-    <Label id="status" translation="[80,520]" width="1760" horizAlign="center" wrap="true" maxLines="2" />
+    <!-- holds focus while there are no shelves, so Left still opens the sidebar -->
+    <Group id="emptyKeys" focusable="true" />
+    <Wash id="wash" />
+    <Label id="server" translation="[80,60]" width="1140" font="font:SmallestSystemFont" color="0x9090A0FF" />
+
+    <LayoutGroup translation="[80,130]" itemSpacings="[10]">
+      <Label id="title" width="1180" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
+      <Label id="series" width="1180" font="font:SmallSystemFont" color="0xFFD54FFF" />
+      <Label id="people" width="1180" />
+      <Label id="facts" width="1180" font="font:SmallestSystemFont" color="0xC8C8D0FF" />
+      <Label id="description" width="1180" wrap="true" maxLines="5" font="font:SmallestSystemFont" />
+    </LayoutGroup>
+    <Poster id="cover" translation="[1420,200]" width="360" height="360" loadDisplayMode="scaleToFit" />
+
+    <Label id="status" translation="[80,760]" width="1760" horizAlign="center" wrap="true" maxLines="2" />
+    <!-- the focused shelf stays in place; the top of the next one shows below it -->
     <RowList
       id="rows"
-      translation="[80,210]"
+      translation="[80,590]"
       itemComponentName="CoverItem"
       itemSize="[1760,390]"
       numRows="2"
       rowItemSize="[[240,320]]"
       rowItemSpacing="[[30,0]]"
-      itemSpacing="[0,20]"
+      itemSpacing="[0,10]"
       showRowLabel="[true]"
       rowLabelOffset="[[0,10]]"
-      vertFocusAnimationStyle="floatingFocus"
+      vertFocusAnimationStyle="fixedFocus"
       rowFocusAnimationStyle="floatingFocus" />
-    <Group id="picker" visible="false">
-      <Rectangle translation="[960,0]" width="960" height="1080" color="0x181824F8" />
-      <Label id="pickerHeading" translation="[1040,220]" font="font:LargeBoldSystemFont" />
-      <LabelList id="pickerList" translation="[1040,300]" itemSize="[800,64]" numRows="9" />
-    </Group>
+    <Timer id="settle" duration="0.25" />
   </children>
 </component>

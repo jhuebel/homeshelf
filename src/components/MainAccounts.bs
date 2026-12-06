@@ -16,7 +16,10 @@ sub onLockListLoaded()
     if m.lockedId = invalid then return
     id = m.lockedId
     m.lockedId = invalid
-    startSwitch(id, true)
+    ' show whose PIN is wanted, not just the first name in the list
+    screen = topScreen()
+    if screen <> invalid then screen.callFunc("highlight", id)
+    startSwitch(id, true, m.lockedName)
 end sub
 
 ' Open a dialog and make sure the screen underneath gets focus back when it goes.
@@ -35,8 +38,7 @@ sub onDialogClosed(event as object)
     if screen <> invalid and screen.subtype() = "UsersScreen" then screen.callFunc("refocus", invalid)
 end sub
 
-sub onAccountAction(event as object)
-    action = event.getData()
+sub accountAction(action as string)
     if action = "switch"
         screen = pushScreen("UsersScreen")
         screen.cancellable = true
@@ -46,6 +48,8 @@ sub onAccountAction(event as object)
         updateMini()
     else if action = "add"
         addUser()
+    else if action = "avatar"
+        chooseAvatar()
     else if action = "setpin"
         m.currentPin = ""
         if m.account.hasPin
@@ -93,14 +97,14 @@ sub onUserPicked(event as object)
         screen = topScreen()
         screen.closed = true
     else
-        startSwitch(user.id, user.hasPin)
+        startSwitch(user.id, user.hasPin, user.username)
     end if
 end sub
 
-sub startSwitch(id as string, hasPin as boolean)
+sub startSwitch(id as string, hasPin as boolean, name as string)
     m.switchId = id
     if hasPin
-        askPin("switch", tr("Enter PIN"), true)
+        askPin("switch", tr("Enter PIN for") + " " + name, true)
     else
         switchTo("")
     end if
@@ -215,7 +219,6 @@ sub onPinChanged(event as object)
         return
     end if
     m.account = response.data
-    if m.home <> invalid then m.home.hasPin = response.data.hasPin
     if response.data.hasPin
         showNotice(tr("Your PIN is set."))
     else
@@ -303,4 +306,20 @@ end sub
 
 sub onNoticeClosed(event as object)
     event.getRoSGNode().close = true
+end sub
+
+' ---- picture
+
+sub chooseAvatar()
+    screen = pushScreen("AvatarScreen")
+    screen.observeField("chosen", "onAvatarChosen")
+    screen.params = { "current": m.account.avatar }
+    screen.setFocus(true)
+    updateMini()
+end sub
+
+sub onAvatarChosen(event as object)
+    choice = event.getData()
+    m.account.avatar = choice.avatar
+    sendRequest(m.api, "setAvatar", { "avatar": choice.avatar }, "")
 end sub

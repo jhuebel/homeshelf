@@ -1,0 +1,88 @@
+' Slides over the left of the screen: headed groups of entries. Up/Down move, OK chooses,
+' Right or Back closes. Drawn by hand because LabelList does not show section titles.
+sub init()
+    for each id in ["keys", "content", "highlight", "labels"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.top.observeField("focusedChild", "onFocus")
+    m.entries = []
+    m.rows = []
+    m.index = 0
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.keys.setFocus(true)
+end sub
+
+sub onSections()
+    m.labels.removeChildrenIndex(m.labels.getChildCount(), 0)
+    m.entries = []
+    m.rows = []
+    start = -1
+    y = 40
+    for each section in m.top.sections
+        heading = m.labels.createChild("Label")
+        heading.text = UCase(section.title)
+        heading.font = "font:SmallestBoldSystemFont"
+        heading.color = "0x8080A0FF"
+        heading.translation = [50, y + 8]
+        y = y + 46
+        for each entry in section.entries
+            current = false
+            if entry.doesExist("current") then current = entry.current
+            label = m.labels.createChild("Label")
+            label.text = entry.title
+            label.width = 420
+            label.height = 54
+            label.vertAlign = "center"
+            label.translation = [50, y]
+            ' open on the current view rather than the current library
+            if current and (start < 0 or entry.action <> "library") then start = m.entries.count()
+            m.entries.push(entry)
+            m.rows.push({ label: label, y: y, current: current })
+            y = y + 54
+        end for
+        y = y + 16
+    end for
+    m.index = 0
+    if start >= 0 then m.index = start
+    paint()
+end sub
+
+sub paint()
+    if m.rows.count() = 0 then return
+    for i = 0 to m.rows.count() - 1
+        row = m.rows[i]
+        if i = m.index
+            row.label.color = "0x101014FF"
+        else if row.current
+            row.label.color = "0xFFD54FFF"
+        else
+            row.label.color = "0xE8E8F0FF"
+        end if
+    end for
+    top = m.rows[m.index].y
+    m.highlight.translation = [30, top]
+    ' scroll when there is more than a screenful
+    shift = 0
+    if top > 960 then shift = 960 - top
+    m.content.translation = [0, shift]
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "up"
+        if m.index > 0 then m.index = m.index - 1
+        paint()
+    else if key = "down"
+        if m.index < m.rows.count() - 1 then m.index = m.index + 1
+        paint()
+    else if key = "OK"
+        if m.index < m.entries.count() then m.top.chosen = m.entries[m.index]
+    else if key = "back" or key = "right"
+        m.top.closed = true
+    else
+        return false
+    end if
+    return true
+end function

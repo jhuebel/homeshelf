@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Helper for ABSRock device tests: probe | deploy | deploy-app | deploy-tests | log | screenshot | key NAME..."""
+"""Helper for Homeshelf device tests: probe | deploy | deploy-app | deploy-tests | log | screenshot | key NAME..."""
 import io, json, re, socket, sys, time, uuid, zipfile
 import urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAPTURES = ROOT / "captures"
 SECRET_KEYS = {"token", "accessToken", "refreshToken", "password", "tokenSecret"}
-DEVICE = {"deviceId": "absrock-probe", "clientName": "ABSRock", "clientVersion": "0.0.1"}
+DEVICE = {"deviceId": "absrock-probe", "clientName": "Homeshelf", "clientVersion": "0.0.1"}
 
 
 def env():
@@ -180,15 +180,26 @@ def dev_opener(cfg, url):
 
 
 def dev_post(cfg, page, action, archive=b""):
-    """Submit a form on the Roku developer web page. Return (status, html)."""
-    boundary = uuid.uuid4().hex
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"mysubmit\"\r\n\r\n{action}\r\n"
-            f"--{boundary}\r\nContent-Disposition: form-data; name=\"archive\"; filename=\"app.zip\"\r\n"
-            "Content-Type: application/zip\r\n\r\n").encode() + archive + f"\r\n--{boundary}--\r\n".encode()
+    """Submit a form on the Roku developer web page with curl. Return (status, html).
+    curl does the digest-password handshake before sending the file; urllib sends the whole
+    file first and breaks once the package is bigger than the connection's buffer."""
+    import subprocess
     url = f"http://{cfg['ROKU_IP']}/{page}"
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    with dev_opener(cfg, url).open(req, timeout=60) as res:
-        return res.status, res.read().decode(errors="replace")
+    command = ["curl", "-s", "-m", "120", "--digest", "-K", "-", "-w", "\n%{http_code}", "-F", f"mysubmit={action}"]
+    if archive:
+        OUT = ROOT / "out"
+        OUT.mkdir(exist_ok=True)
+        path = OUT / "upload.zip"
+        path.write_bytes(archive)
+        command += ["-F", f"archive=@{path}"]
+    command.append(url)
+    # the password goes in through stdin so it never shows up in the process list
+    config = f'user = "rokudev:{cfg["ROKU_DEV_PASSWORD"]}"\n'
+    result = subprocess.run(command, input=config, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise OSError(f"curl failed ({result.returncode}): {result.stderr.strip()[:120]}")
+    body, _, code = result.stdout.rpartition("\n")
+    return int(code or 0), body
 
 
 def screenshot(cfg):

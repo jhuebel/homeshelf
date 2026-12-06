@@ -8,6 +8,7 @@
     <function name="refresh" />
   </interface>
   <children>
+    <Rectangle width="1920" height="1080" color="0x101014FF" />
     <Label id="heading" translation="[80,60]" width="600" font="font:LargeBoldSystemFont" />
     <MiniKeyboard id="keyboard" translation="[80,220]" />
     <Label id="status" translation="[700,520]" width="1140" horizAlign="center" wrap="true" maxLines="2" />

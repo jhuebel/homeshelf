@@ -1,0 +1,11 @@
+sub init()
+    m.picture = m.top.findNode("picture")
+    m.mark = m.top.findNode("mark")
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.picture.uri = content.hdPosterUrl
+    m.mark.visible = content.hasField("chosen") and content.chosen
+end sub

@@ -1,0 +1,35 @@
+sub init()
+    for each id in ["left", "middle", "right", "label"]
+        m[id] = m.top.findNode(id)
+    end for
+    layout()
+    paint()
+end sub
+
+sub layout()
+    ' measure the text on its own: a label that already has a width reports that width
+    m.label.width = 0
+    m.label.text = m.top.text
+    ' the measured width can come out short for the bold font, so leave some room
+    width = Int(m.label.boundingRect().width * 1.1) + 72
+    if width < m.top.minWidth then width = m.top.minWidth
+    m.label.width = width
+    m.middle.width = width - 64
+    m.right.translation = [width - 64, 0]
+    m.top.pillWidth = width
+end sub
+
+' Same shape either way: white when selected, dark grey otherwise. Solid colours, because
+' translucent ones show the joins where the end caps overlap the middle.
+sub paint()
+    if m.top.lit
+        tint = "0xFFFFFFFF"
+        m.label.color = "0x101014FF"
+    else
+        tint = "0x3C3C4AFF"
+        m.label.color = "0xFFFFFFFF"
+    end if
+    m.left.blendColor = tint
+    m.right.blendColor = tint
+    m.middle.color = tint
+end sub

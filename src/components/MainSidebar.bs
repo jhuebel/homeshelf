@@ -1,0 +1,97 @@
+' MainScene's side of the sidebar: what it lists and what choosing an entry does.
+
+' The sidebar opens from home and the grids, when Left was not needed by the screen.
+function canOpenSidebar() as boolean
+    screen = topScreen()
+    if screen = invalid or m.account = invalid or m.miniKeys.hasFocus() then return false
+    return screen.subtype() = "HomeScreen" or screen.subtype() = "LibraryScreen"
+end function
+
+sub openSidebar()
+    screen = topScreen()
+    current = "home"
+    if screen.subtype() = "LibraryScreen" then current = screen.params.kind
+    if current = "books" and screen.params.filter = invalid then current = "all"
+
+    sections = []
+    libraries = m.home.libraries
+    if libraries <> invalid and libraries.count() > 0
+        entries = []
+        for each library in libraries
+            entries.push({ "action": "library", "id": library.id, "title": library.name, "current": library.id = m.home.libraryId })
+        end for
+        sections.push({ "title": tr("Libraries"), "entries": entries })
+
+        entries = []
+        for each item in [["home", tr("Home")], ["all", tr("All books")], ["series", tr("Series")], ["authors", tr("Authors")], ["collections", tr("Collections")], ["search", tr("Search")]]
+            entries.push({ "action": item[0], "title": item[1], "current": item[0] = current })
+        end for
+        sections.push({ "title": tr("Browse"), "entries": entries })
+    end if
+
+    entries = [{ "action": "switch", "title": tr("Switch user") }, { "action": "add", "title": tr("Add user") }, { "action": "avatar", "title": tr("Change picture") }]
+    if m.account.hasPin
+        entries.push({ "action": "setpin", "title": tr("Change PIN") })
+        entries.push({ "action": "removepin", "title": tr("Remove PIN") })
+    else
+        entries.push({ "action": "setpin", "title": tr("Set a PIN") })
+    end if
+    entries.push({ "action": "signout", "title": tr("Sign out") })
+    sections.push({ "title": m.account.username, "entries": entries })
+
+    m.sidebar.sections = sections
+    m.sidebar.visible = true
+    m.sidebar.setFocus(true)
+end sub
+
+sub closeSidebar()
+    m.sidebar.visible = false
+    screen = topScreen()
+    if screen <> invalid then screen.setFocus(true)
+end sub
+
+sub onSidebarClosed()
+    closeSidebar()
+end sub
+
+' Everything chosen from the sidebar starts from home, so Back returns there.
+sub popToHome()
+    while m.screens.getChildCount() > 1
+        m.screens.removeChildIndex(m.screens.getChildCount() - 1)
+    end while
+    m.home.visible = true
+    m.home.setFocus(true)
+    updateMini()
+end sub
+
+sub onSidebarChosen(event as object)
+    entry = event.getData()
+    action = entry.action
+    closeSidebar()
+    if action = "switch" or action = "add" or action = "avatar" or action = "setpin" or action = "removepin" or action = "signout"
+        accountAction(action)
+        return
+    end if
+
+    popToHome()
+    libraryId = m.home.libraryId
+    if action = "library"
+        m.home.callFunc("selectLibrary", entry.id)
+        return
+    end if
+    if action = "home"
+        m.home.callFunc("refresh", invalid)
+    else if action = "search"
+        navigate({ "screen": "search", "libraryId": libraryId })
+    else
+        kind = action
+        name = entry.title
+        if action = "all"
+            kind = "books"
+            for each library in m.home.libraries
+                if library.id = libraryId then name = library.name
+            end for
+        end if
+        navigate({ "screen": "library", "kind": kind, "libraryId": libraryId, "name": name })
+    end if
+end sub

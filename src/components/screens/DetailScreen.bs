@@ -4,18 +4,18 @@ import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Playback.bs"
 
 sub init()
-    for each id in ["cover", "title", "series", "author", "narrator", "facts", "progress", "description", "actions", "status"]
+    for each id in ["keys", "wash", "cover", "title", "series", "author", "narrator", "facts", "progress", "description", "actions", "status"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
-    m.actions.observeField("itemSelected", "onAction")
     m.top.observeField("focusedChild", "onFocus")
     m.choices = []
+    m.index = 0
 end sub
 
 sub onFocus()
-    if m.top.hasFocus() then m.actions.setFocus(true)
+    if m.top.hasFocus() then m.keys.setFocus(true)
 end sub
 
 sub onParams()
@@ -39,9 +39,11 @@ sub onItem(event as object)
     end if
     m.status.text = ""
     item = response.data
-    m.cover.uri = books.coverUrl(response.baseUrl, item.id, 600)
+    base = response.baseUrl + "/api/items/" + item.id + "/cover"
+    m.cover.uri = base + "?width=800&format=jpeg"
+    m.wash.uri = base + "?width=4&format=jpeg"
     m.title.text = books.metadataText(item, "title")
-    m.series.text = books.metadataText(item, "seriesName")
+    m.series.text = books.seriesFromText(books.metadataText(item, "seriesName"), tr("Book"))
     m.author.text = books.metadataText(item, "authorName")
     narrator = books.metadataText(item, "narratorName")
     m.narrator.text = ""
@@ -69,22 +71,41 @@ sub onItem(event as object)
         m.choices.push({ title: tr("Play"), resumeAt: -1 })
     end if
 
-    content = CreateObject("roSGNode", "ContentNode")
+    m.actions.removeChildrenIndex(m.actions.getChildCount(), 0)
+    ' stacked under the cover, all the same width
+    y = 0
     for each choice in m.choices
-        content.createChild("ContentNode").title = choice.title
+        pill = m.actions.createChild("PillButton")
+        pill.minWidth = 560
+        pill.text = choice.title
+        pill.translation = [0, y]
+        y = y + 84
     end for
-    m.actions.content = content
+    if m.index >= m.choices.count() then m.index = 0
+    paint()
 end sub
 
-sub onAction()
-    choice = m.choices[m.actions.itemSelected]
-    m.top.navigate = { "screen": "play", "itemId": m.top.params.itemId, "resumeAt": choice.resumeAt }
+sub paint()
+    for i = 0 to m.actions.getChildCount() - 1
+        m.actions.getChild(i).lit = i = m.index
+    end for
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if press and key = "back"
+    if not press then return false
+    if key = "back"
         m.top.closed = true
-        return true
+    else if key = "up" and m.index > 0
+        m.index = m.index - 1
+        paint()
+    else if key = "down" and m.index < m.choices.count() - 1
+        m.index = m.index + 1
+        paint()
+    else if key = "OK" and m.choices.count() > 0
+        choice = m.choices[m.index]
+        m.top.navigate = { "screen": "play", "itemId": m.top.params.itemId, "resumeAt": choice.resumeAt }
+    else
+        return false
     end if
-    return false
+    return true
 end function

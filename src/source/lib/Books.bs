@@ -56,6 +56,64 @@ namespace books
         return parts.join("   -   ")
     end function
 
+    ' Shelf entries give series as text such as "Saga #4, Other #1"; make it "Saga, Book 4, ...".
+    function seriesFromText(text as string, bookWord as string) as string
+        return text.Replace(" #", ", " + bookWord + " ")
+    end function
+
+    ' The distinct authors of some books, naming at most three.
+    function authorsOf(items as dynamic, others as string) as string
+        names = []
+        seen = {}
+        if items = invalid then return ""
+        for each item in items
+            name = books.metadataText(item, "authorName")
+            if name <> "" and not seen.doesExist(name)
+                seen[name] = true
+                names.push(name)
+            end if
+        end for
+        if names.count() <= 3 then return names.join(", ")
+        return [names[0], names[1], names[2]].join(", ") + " " + others
+    end function
+
+    ' What home shows about the highlighted entry. words holds the translated phrases.
+    function describe(kind as string, entry as object, baseUrl as string, words as object) as object
+        info = { "title": "", "series": "", "people": "", "facts": "", "description": "", "cover": "", "wash": "", "seriesId": "" }
+        cover = ""
+        if kind = "book"
+            info.title = books.metadataText(entry, "title")
+            info.series = books.seriesFromText(books.metadataText(entry, "seriesName"), words.book)
+            info.people = books.metadataText(entry, "authorName")
+            facts = []
+            narrator = books.metadataText(entry, "narratorName")
+            if narrator <> "" then facts.push(words.readBy + " " + narrator)
+            if entry.media <> invalid and entry.media.duration <> invalid then facts.push(books.durationText(entry.media.duration))
+            year = books.metadataText(entry, "publishedYear")
+            if year <> "" then facts.push(year)
+            info.facts = facts.join("   -   ")
+            info.description = books.plainText(books.metadataText(entry, "description"))
+            cover = baseUrl + "/api/items/" + entry.id + "/cover"
+        else
+            info.title = entry.name
+            if entry.description <> invalid then info.description = books.plainText(entry.description)
+            if kind = "series" and entry.books <> invalid
+                info.seriesId = entry.id
+                info.people = books.authorsOf(entry.books, words.others)
+                info.facts = entry.books.count().toStr() + " " + words.books
+                if entry.books.count() > 0 then cover = baseUrl + "/api/items/" + entry.books[0].id + "/cover"
+            else if kind = "authors"
+                if entry.numBooks <> invalid then info.facts = entry.numBooks.toStr() + " " + words.books
+                if entry.imagePath <> invalid and entry.imagePath <> "" then cover = baseUrl + "/api/authors/" + entry.id + "/image"
+            end if
+        end if
+        if cover <> ""
+            info.cover = cover + "?width=600&format=jpeg"
+            info.wash = cover + "?width=4&format=jpeg"
+        end if
+        return info
+    end function
+
     ' The home shelves: books, series and authors.
     function homeShelves(shelves as dynamic) as object
         result = []
@@ -87,6 +145,21 @@ namespace books
         return rest.trim()
     end function
 
+    ' Up to two capital letters for a name: "Anne Bishop" gives "AB".
+    function initials(name as string) as string
+        parts = name.trim().split(" ")
+        letters = ""
+        for each part in parts
+            if part <> "" and letters.len() < 2 and CreateObject("roRegex", "[A-Za-z]", "").IsMatch(part.left(1)) then letters = letters + UCase(part.left(1))
+        end for
+        if parts.count() > 2 and letters.len() = 2
+            ' "William D. Arand": first and last, not the middle initial
+            last = parts[parts.count() - 1]
+            if CreateObject("roRegex", "[A-Za-z]", "").IsMatch(last.left(1)) then letters = UCase(parts[0].left(1)) + UCase(last.left(1))
+        end if
+        return letters
+    end function
+
     ' One tile for a series, author or collection. kind is "series", "authors" or "collections".
     function groupNode(kind as string, entry as object, baseUrl as string) as object
         node = CreateObject("roSGNode", "ContentNode")
@@ -97,6 +170,9 @@ namespace books
             if entry.numBooks <> invalid then node.title = entry.name + "  (" + entry.numBooks.toStr() + ")"
             if entry.imagePath <> invalid and entry.imagePath <> ""
                 node.hdPosterUrl = baseUrl + "/api/authors/" + entry.id + "/image?width=300&format=jpeg"
+            else
+                ' no photo on the server: the tile shows the author's initials
+                node.addFields({ "initials": books.initials(entry.name) })
             end if
         else if entry.books <> invalid
             node.title = entry.name + "  (" + entry.books.count().toStr() + ")"

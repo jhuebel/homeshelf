@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="UserTile" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+  </interface>
+  <children>
+    <Poster id="picture" width="240" height="240" loadDisplayMode="scaleToFill" />
+    <Rectangle id="bar" translation="[0,196]" width="240" height="44" color="0x000000B8" />
+    <Label id="name" translation="[12,196]" width="216" height="44" vertAlign="center" font="font:SmallBoldSystemFont" />
+    <Rectangle id="current" translation="[0,234]" width="240" height="6" color="0xFFD54FFF" visible="false" />
+    <Poster id="lock" uri="pkg:/images/lock.png" translation="[190,8]" width="40" height="40" visible="false" />
+  </children>
+</component>

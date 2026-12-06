@@ -2,6 +2,9 @@ import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 
 sub init()
+    ' every screen sits on the same dark background unless it draws its own
+    m.top.backgroundURI = ""
+    m.top.backgroundColor = "0x101014FF"
     m.screens = m.top.findNode("screens")
     m.message = m.top.findNode("message")
     m.retryMenu = m.top.findNode("retryMenu")
@@ -12,6 +15,9 @@ sub init()
     m.mini = m.top.findNode("mini")
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
+    m.sidebar = m.top.findNode("sidebar")
+    m.sidebar.observeField("chosen", "onSidebarChosen")
+    m.sidebar.observeField("closed", "onSidebarClosed")
     m.player.observeFieldScoped("status", "updateMini")
     m.exitTimer = m.top.findNode("exitTimer")
     m.exitTimer.observeField("fire", "onExit")
@@ -19,6 +25,7 @@ sub init()
     m.account = invalid
     m.home = invalid
     m.offerPin = false
+    m.lockedName = ""
     m.top.setFocus(true)
     restoreSession()
     m.top.signalBeacon("AppLaunchComplete")
@@ -45,6 +52,7 @@ sub onRestored(event as object)
         ' the lock screen, with the PIN already asked; Back from the prompt leaves the user list
         showUsers()
         m.lockedId = m.saved.id
+        m.lockedName = m.saved.username
         m.saved = invalid
         topScreen().observeField("loaded", "onLockListLoaded")
     else if response.error = "expired"
@@ -72,6 +80,7 @@ sub clearScreens()
     m.screens.removeChildrenIndex(m.screens.getChildCount(), 0)
     m.retryMenu.visible = false
     m.message.text = ""
+    m.sidebar.visible = false
     updateMini()
 end sub
 
@@ -89,7 +98,12 @@ sub showSignIn(notice as string)
 end sub
 
 sub onSignedIn(event as object)
-    showHome(event.getData())
+    account = event.getData()
+    showHome(account)
+    ' someone new gets to pick a picture straight away; Back keeps the one chosen for them
+    if account.doesExist("newAccount")
+        if account.newAccount then chooseAvatar()
+    end if
 end sub
 
 sub showHome(account as object)
@@ -98,7 +112,7 @@ sub showHome(account as object)
     ' another user must not inherit the speed
     m.player.callFunc("setSpeed", 1.0)
     screen = m.screens.createChild("HomeScreen")
-    screen.observeField("accountAction", "onAccountAction")
+    m.home = screen
     screen.observeField("navigate", "onNavigate")
     screen.api = m.api
     screen.account = account
@@ -133,7 +147,10 @@ sub onScreenClosed(event as object)
 end sub
 
 sub onNavigate(event as object)
-    target = event.getData()
+    navigate(event.getData())
+end sub
+
+sub navigate(target as object)
     if target.screen = "library"
         screen = pushScreen("LibraryScreen")
         screen.api = m.api
@@ -195,6 +212,15 @@ end sub
 ' Keys reach here only when the screen on top did not use them.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    ' the open sidebar handles its own keys; nothing behind it should react
+    if m.sidebar.visible
+        if key = "play" and playerActive() then m.player.callFunc("togglePause", invalid)
+        return true
+    end if
+    if key = "left" and canOpenSidebar()
+        openSidebar()
+        return true
+    end if
     if m.mini.visible
         if m.miniKeys.hasFocus()
             if key = "OK"
@@ -219,13 +245,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         end if
     end if
-    ' leaving the app ends playback, so ask while a book is audible
-    if key = "back" and playerActive()
-        if m.player.status.state = "paused" or m.player.status.state = "finished" or m.player.status.state = "error"
-            stopAndExit()
-        else
-            confirmExit()
-        end if
+    ' Back from a first screen never closes the app by itself
+    if key = "back"
+        confirmExit()
         return true
     end if
     return false
@@ -233,9 +255,14 @@ end function
 
 sub confirmExit()
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
-    dialog.title = tr("Leave ABSRock?")
-    dialog.message = [tr("Playback will stop.")]
-    dialog.buttons = [tr("Keep listening"), tr("Leave")]
+    dialog.title = tr("Leave Homeshelf?")
+    if playerActive()
+        dialog.message = [tr("Playback will stop.")]
+        dialog.buttons = [tr("Keep listening"), tr("Leave")]
+    else
+        dialog.message = [tr("Do you want to close the app?")]
+        dialog.buttons = [tr("Stay"), tr("Leave")]
+    end if
     dialog.observeField("buttonSelected", "onExitChoice")
     m.top.dialog = dialog
 end sub

@@ -42,6 +42,7 @@ function handle(op as string, params as object) as object
     if op = "setPin" then return setPin(params)
     if op = "removePin" then return removePin(params)
     if op = "resetPin" then return resetPin(params)
+    if op = "setAvatar" then return setAvatar(params)
     if op = "delete" then return authorized("DELETE", params.path, "")
     if op = "setLibrary" then return setLibrary(params)
     if op = "get" then return authorized("GET", params.path, "")
@@ -61,6 +62,7 @@ end function
 function accountSummary() as object
     return {
         "id": m.account.id,
+        "avatar": accounts.avatarOf(m.account),
         "hasPin": pins.hasPin(m.account),
         "localUrl": m.account.localUrl,
         "remoteUrl": m.account.remoteUrl,
@@ -77,6 +79,13 @@ function libraryChoice() as string
 end function
 
 ' ---- operations
+
+function setAvatar(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    m.account["avatar"] = params.avatar
+    if not storeAccount() then return failure("storage")
+    return success(accountSummary())
+end function
 
 function setLibrary(params as object) as object
     if m.account = invalid then return failure("noAccount")
@@ -107,6 +116,7 @@ function listUsers() as object
     for each account in data.accounts
         user = savedDetails(account)
         user["hasPin"] = pins.hasPin(account)
+        user["avatar"] = accounts.avatarOf(account)
         user["current"] = m.account <> invalid and m.account.id = account.id
         users.push(user)
     end for
@@ -238,14 +248,17 @@ function signIn(params as object) as object
         "refreshToken": json.user.refreshToken
     }
     if existing <> invalid
-        for each key in ["libraryId", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
+        for each key in ["libraryId", "avatar", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
             if existing[key] <> invalid then m.account[key] = existing[key]
         end for
     end if
     m.baseUrl = server.data
     m.accessToken = json.user.accessToken
     if not storeAccount() then return failure("storage")
-    return success(accountSummary())
+    summary = accountSummary()
+    ' a first sign-in is offered the avatar chooser
+    summary["newAccount"] = existing = invalid
+    return success(summary)
 end function
 
 ' Removing a protected user needs their PIN.

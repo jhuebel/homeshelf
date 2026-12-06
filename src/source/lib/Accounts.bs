@@ -2,6 +2,32 @@
 ' JSON keys are quoted so their case survives.
 namespace accounts
 
+    ' How many avatar pictures there are (src/images/avatars/avatar_01.png ...).
+    function avatarCount() as integer
+        return 30
+    end function
+
+    ' The chosen avatar, or one picked from the name so different users start different.
+    function avatarOf(account as object) as integer
+        if account.avatar <> invalid
+            number = Int(account.avatar)
+            if number >= 1 and number <= accounts.avatarCount() then return number
+        end if
+        name = ""
+        if account.username <> invalid then name = account.username
+        total = 0
+        for i = 1 to name.len()
+            total = total + Asc(name.mid(i - 1, 1))
+        end for
+        return (total mod accounts.avatarCount()) + 1
+    end function
+
+    function avatarUri(number as integer) as string
+        text = number.toStr()
+        if number < 10 then text = "0" + text
+        return "pkg:/images/avatars/avatar_" + text + ".png"
+    end function
+
     function emptyData() as object
         return { "version": 1, "lastId": "", "accounts": [] }
     end function
@@ -44,14 +70,14 @@ namespace accounts
     end sub
 
     function load() as object
-        section = CreateObject("roRegistrySection", "absrock")
+        section = CreateObject("roRegistrySection", "homeshelf")
         text = ""
         if section.Exists("accounts") then text = section.Read("accounts")
         return accounts.parse(text)
     end function
 
     function save(data as object) as boolean
-        section = CreateObject("roRegistrySection", "absrock")
+        section = CreateObject("roRegistrySection", "homeshelf")
         if not section.Write("accounts", FormatJson(data)) then return false
         return section.Flush()
     end function

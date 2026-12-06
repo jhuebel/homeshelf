@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="PillButton" extends="Group">
+  <interface>
+    <field id="text" type="string" onChange="layout" />
+    <!-- the pill is at least this wide; it grows for longer text -->
+    <field id="minWidth" type="integer" value="300" onChange="layout" />
+    <field id="lit" type="boolean" onChange="paint" />
+    <field id="pillWidth" type="integer" />
+  </interface>
+  <children>
+    <Poster id="left" uri="pkg:/images/circle.png" width="64" height="64" />
+    <Rectangle id="middle" translation="[32,0]" height="64" color="0xFFFFFFFF" />
+    <Poster id="right" uri="pkg:/images/circle.png" width="64" height="64" />
+    <Label id="label" height="64" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" />
+  </children>
+</component>
