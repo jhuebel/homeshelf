@@ -1,6 +1,9 @@
 ' Slides over the left of the screen: headed groups of entries. Up/Down move, OK chooses,
 ' Right or Back closes. Drawn by hand because LabelList does not show section titles.
+import "pkg:/source/lib/AppInfo.bs"
+
 sub init()
+    m.top.findNode("version").text = "Homeshelf " + appinfo.version()
     for each id in ["keys", "content", "highlight", "labels"]
         m[id] = m.top.findNode(id)
     end for

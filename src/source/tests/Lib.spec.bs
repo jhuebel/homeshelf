@@ -3,6 +3,7 @@ import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Pin.bs"
+import "pkg:/source/lib/AppInfo.bs"
 
 namespace tests
 
@@ -269,6 +270,18 @@ namespace tests
         @it("tolerates missing metadata")
         function _()
             m.assertEqual(books.metadataText({ "id": "x" }, "title"), "")
+        end function
+
+    end class
+
+    @suite("App info")
+    class AppInfoTests extends rooibos.BaseTestSuite
+
+        @describe("version")
+
+        @it("reports a version like 1.2.3")
+        function _()
+            m.assertTrue(CreateObject("roRegex", "^[0-9]+\.[0-9]+\.[0-9]+$", "").IsMatch(appinfo.version()))
         end function
 
     end class

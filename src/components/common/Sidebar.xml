@@ -10,6 +10,7 @@
     <Group id="keys" focusable="true" />
     <Rectangle width="1920" height="1080" color="0x00000080" />
     <Rectangle width="520" height="1080" color="0x1C1C26FA" />
+    <Label id="version" translation="[50,1010]" width="420" font="font:SmallestSystemFont" color="0x6C6C80FF" />
     <Group id="content">
       <Rectangle id="highlight" width="460" height="54" color="0xF0F0F4FF" />
       <Group id="labels" />

@@ -84,6 +84,7 @@ The art (icons, avatars, splash) is drawn by `python3 tools/make_avatars.py` (ne
 - `docs/device-findings.md`: what was measured on a real Roku (playback, seeking, speed, screensaver)
   and the pitfalls found along the way.
 - `docs/design.md`: the visual design decisions.
+- The version number is set in `src/manifest` (and `package.json`); the app reads it from the manifest to show it in the sidebar and to tell the server.
 - `spike/`: the throwaway test app used to check what the Roku can do before the real app was built.
 
 ## License

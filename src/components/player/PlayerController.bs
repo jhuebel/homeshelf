@@ -3,6 +3,7 @@
 ' up we show the target and send nothing to the server.
 import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/AppInfo.bs"
 import "pkg:/source/lib/Request.bs"
 
 sub init()
@@ -143,7 +144,7 @@ sub openSession(resumeAt as float)
     info = CreateObject("roDeviceInfo")
     ' keys are quoted: unquoted keys are lowercased and the server ignores them
     body = {
-        "deviceInfo": { "deviceId": info.GetChannelClientId(), "clientName": "Homeshelf", "clientVersion": "1.1.0" },
+        "deviceInfo": { "deviceId": info.GetChannelClientId(), "clientName": "Homeshelf", "clientVersion": appinfo.version() },
         "mediaPlayer": "roku",
         "forceTranscode": m.transcode,
         "supportedMimeTypes": ["audio/mpeg", "audio/mp4", "audio/aac", "audio/flac"]

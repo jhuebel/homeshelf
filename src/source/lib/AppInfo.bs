@@ -1,0 +1,8 @@
+' The app's own version, read from the manifest so it only has to be changed there.
+namespace appinfo
+
+    function version() as string
+        return CreateObject("roAppInfo").GetVersion()
+    end function
+
+end namespace
