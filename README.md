@@ -1,4 +1,8 @@
-# Homeshelf
+<p align="center">
+  <img src="src/images/icon_focus_fhd.png" alt="Homeshelf app icon: six coloured books on a shelf" width="320">
+</p>
+
+<h1 align="center">Homeshelf</h1>
 
 An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook player for Roku.
 Browse your library and listen from the couch, with your progress kept in sync with the server.
@@ -42,6 +46,22 @@ previous/next chapter, **Instant replay** back 10 s.
 While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses,
 **Instant replay** opens the player, and **Up** past the top selects the mini player.
 
+## Install on your Roku
+Homeshelf is not in the Roku Channel Store. You install it by **sideloading**, which needs a Roku
+in developer mode (free, and it doesn't affect your other channels).
+
+1. **Turn on developer mode.** On the Roku remote press Home three times, Up twice, then
+   Right, Left, Right, Left, Right. Enable the installer, set a password, and note the Roku's
+   IP address (also under Settings > Network > About).
+2. **Download** `homeshelf-1.0.0.zip` from the [latest release](https://github.com/jhuebel/homeshelf/releases/latest).
+3. On a computer on the same network, open `http://<your-roku-ip>` in a web browser and sign in
+   with user name `rokudev` and your password.
+4. Choose **Upload**, pick the zip, and press **Install**. Homeshelf starts straight away and
+   appears at the end of your Roku's channel list.
+
+A Roku keeps only one sideloaded app at a time, so installing another one replaces Homeshelf.
+Your users and PINs stay on the Roku when you update by installing a newer zip.
+
 ## Building and running
 Homeshelf is a Roku SceneGraph app written in [BrighterScript](https://github.com/rokucommunity/brighterscript).
 You need a Roku in [developer mode](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md),
@@ -54,6 +74,7 @@ Node.js and Python 3 (the helper script uses only the standard library).
 4. `npm run deploy:test` installs the unit tests ([Rooibos](https://github.com/rokucommunity/rooibos));
    results appear in the debug console.
 5. `python3 tools/abs.py log` shows the debug console, and `screenshot` saves a picture of the screen.
+6. `npm run package` builds the release zip (`out/homeshelf-<version>.zip`) for sideloading.
 
 `python3 tools/abs.py probe` checks your server and saves redacted sample responses to `captures/`.
 The art (icons, avatars, splash) is drawn by `python3 tools/make_avatars.py` (needs Pillow) and

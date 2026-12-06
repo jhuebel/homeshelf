@@ -87,7 +87,7 @@ sub onUserPicked(event as object)
         m.player.callFunc("stopBook", invalid)
         screen.api = m.api
         screen.cancellable = true
-        dev = ParseJson(ReadAsciiFile("pkg:/dev.json"))
+        dev = devDefaults()
         if m.account <> invalid then dev = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
         if dev <> invalid then screen.prefill = { "localUrl": dev.localUrl, "remoteUrl": dev.remoteUrl }
         screen.observeField("signedIn", "onSignedIn")

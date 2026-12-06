@@ -84,13 +84,19 @@ sub clearScreens()
     updateMini()
 end sub
 
+' Development builds carry dev.json; a release does not, so check before reading.
+function devDefaults() as dynamic
+    if not CreateObject("roFileSystem").Exists("pkg:/dev.json") then return invalid
+    return ParseJson(ReadAsciiFile("pkg:/dev.json"))
+end function
+
 sub showSignIn(notice as string)
     clearScreens()
     screen = m.screens.createChild("SignInScreen")
     screen.api = m.api
     prefill = m.saved
     ' development builds may carry dev.json with addresses and user name (never a password)
-    if prefill = invalid then prefill = ParseJson(ReadAsciiFile("pkg:/dev.json"))
+    if prefill = invalid then prefill = devDefaults()
     if prefill <> invalid then screen.prefill = prefill
     screen.notice = notice
     screen.observeField("signedIn", "onSignedIn")

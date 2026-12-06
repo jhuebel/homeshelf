@@ -1,12 +1,13 @@
 {
   "name": "homeshelf",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "build": "bsc --project bsconfig.json",
     "build:test": "bsc --project bsconfig.test.json",
     "deploy": "npm run build && python3 -I tools/abs.py deploy-app",
-    "deploy:test": "npm run build:test && python3 -I tools/abs.py deploy-tests"
+    "deploy:test": "npm run build:test && python3 -I tools/abs.py deploy-tests",
+    "package": "python3 -I tools/package.py"
   },
   "devDependencies": {
     "brighterscript": "^0.73.8",
