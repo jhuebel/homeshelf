@@ -41,15 +41,69 @@ namespace books
         return invalid
     end function
 
-    ' The home shelves that hold books. Series and author shelves come later.
-    function bookShelves(shelves as dynamic) as object
+    ' The home shelves: books, series and authors.
+    function homeShelves(shelves as dynamic) as object
         result = []
         if shelves = invalid then return result
         for each shelf in shelves
-            if shelf.type = "book" and shelf.entities <> invalid and shelf.entities.count() > 0
-                result.push({ "title": shelf.label, "items": shelf.entities })
+            kind = shelf.type
+            if (kind = "book" or kind = "series" or kind = "authors") and shelf.entities <> invalid and shelf.entities.count() > 0
+                result.push({ "title": shelf.label, "kind": kind, "items": shelf.entities })
             end if
         end for
+        return result
+    end function
+
+    ' Value for the server's filter=group.value parameter: the id in base64, URL escaped.
+    function filterValue(group as string, id as string) as string
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString(id)
+        return group + "." + bytes.ToBase64String().EncodeUriComponent()
+    end function
+
+    ' A book's number within one series, from text such as "Saga #4, Other #1". "" if none.
+    function sequenceIn(seriesText as string, seriesName as string) as string
+        marker = seriesName + " #"
+        at = Instr(1, seriesText, marker)
+        if at = 0 then return ""
+        rest = seriesText.mid(at - 1 + marker.len())
+        comma = Instr(1, rest, ",")
+        if comma > 0 then rest = rest.left(comma - 1)
+        return rest.trim()
+    end function
+
+    ' One tile for a series, author or collection. kind is "series", "authors" or "collections".
+    function groupNode(kind as string, entry as object, baseUrl as string) as object
+        node = CreateObject("roSGNode", "ContentNode")
+        node.addFields({ "kind": kind, "name": entry.name })
+        node.id = entry.id
+        node.title = entry.name
+        if kind = "authors"
+            if entry.numBooks <> invalid then node.title = entry.name + "  (" + entry.numBooks.toStr() + ")"
+            if entry.imagePath <> invalid and entry.imagePath <> ""
+                node.hdPosterUrl = baseUrl + "/api/authors/" + entry.id + "/image?width=300&format=jpeg"
+            end if
+        else if entry.books <> invalid
+            node.title = entry.name + "  (" + entry.books.count().toStr() + ")"
+            if entry.books.count() > 0 then node.hdPosterUrl = books.coverUrl(baseUrl, entry.books[0].id, 300)
+        end if
+        return node
+    end function
+
+    ' Where selecting a tile leads.
+    function target(node as object, libraryId as string) as object
+        if not node.hasField("kind") then return { "screen": "detail", "itemId": node.id }
+        result = { "screen": "library", "libraryId": libraryId, "name": node.name, "kind": "books" }
+        if node.kind = "series"
+            result["filter"] = books.filterValue("series", node.id)
+            result["sort"] = "sequence"
+            result["seriesName"] = node.name
+        else if node.kind = "authors"
+            result["filter"] = books.filterValue("authors", node.id)
+        else
+            result["kind"] = "collection"
+            result["collectionId"] = node.id
+        end if
         return result
     end function
 

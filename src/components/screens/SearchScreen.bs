@@ -1,0 +1,139 @@
+' Keyboard (with voice entry) on the left, results on the right. Searches shortly after
+' typing stops. Right moves into the results and Left from their first column goes back.
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Books.bs"
+
+sub init()
+    for each id in ["keyboard", "status", "rows", "pause"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.top.findNode("heading").text = tr("Search")
+    m.status.text = tr("Type at least two letters.")
+    m.keyboard.textEditBox.voiceEnabled = true
+    m.keyboard.observeField("text", "onText")
+    m.pause.observeField("fire", "search")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    m.top.observeField("focusedChild", "onFocus")
+    m.inResults = false
+    m.query = ""
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then focusCurrent()
+end sub
+
+sub focusCurrent()
+    if m.inResults
+        m.rows.setFocus(true)
+    else
+        m.keyboard.setFocus(true)
+    end if
+end sub
+
+sub onParams()
+end sub
+
+sub refresh(unused as dynamic)
+end sub
+
+sub onText()
+    m.pause.control = "stop"
+    m.pause.control = "start"
+end sub
+
+sub search()
+    query = m.keyboard.text.trim()
+    if query = m.query then return
+    m.query = query
+    if query.len() < 2
+        m.rows.content = invalid
+        m.status.text = tr("Type at least two letters.")
+        return
+    end if
+    m.status.text = tr("Searching...")
+    path = "/api/libraries/" + m.top.params.libraryId + "/search?limit=12&q=" + query.EncodeUriComponent()
+    sendRequest(m.top.api, "get", { "path": path, "query": query }, "onResults")
+end sub
+
+sub onResults(event as object)
+    ' typing may have moved on since this was asked
+    if event.getRoSGNode().params.query <> m.query then return
+    response = event.getData()
+    if not response.ok
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    root = CreateObject("roSGNode", "ContentNode")
+    data = response.data
+
+    found = []
+    if data.book <> invalid
+        for each match in data.book
+            found.push(books.itemNode(match.libraryItem, response.baseUrl))
+        end for
+    end if
+    addRow(root, tr("Books"), found)
+
+    found = []
+    if data.series <> invalid
+        for each match in data.series
+            entry = { "id": match.series.id, "name": match.series.name, "books": match.books }
+            found.push(books.groupNode("series", entry, response.baseUrl))
+        end for
+    end if
+    addRow(root, tr("Series"), found)
+
+    found = []
+    if data.authors <> invalid
+        for each match in data.authors
+            found.push(books.groupNode("authors", match, response.baseUrl))
+        end for
+    end if
+    addRow(root, tr("Authors"), found)
+
+    m.rows.content = root
+    m.status.text = ""
+    if root.getChildCount() = 0
+        m.status.text = tr("Nothing found.")
+        if m.inResults
+            m.inResults = false
+            if m.top.isInFocusChain() then focusCurrent()
+        end if
+    end if
+end sub
+
+sub addRow(root as object, title as string, nodes as object)
+    if nodes.count() = 0 then return
+    row = root.createChild("ContentNode")
+    row.title = title
+    for each node in nodes
+        row.appendChild(node)
+    end for
+end sub
+
+sub onSelected()
+    selected = m.rows.rowItemSelected
+    node = m.rows.content.getChild(selected[0]).getChild(selected[1])
+    m.top.navigate = books.target(node, m.top.params.libraryId)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "back"
+        m.top.closed = true
+        return true
+    end if
+    hasResults = m.rows.content <> invalid and m.rows.content.getChildCount() > 0
+    if key = "right" and not m.inResults and hasResults
+        m.inResults = true
+        focusCurrent()
+        return true
+    end if
+    if key = "left" and m.inResults
+        m.inResults = false
+        focusCurrent()
+        return true
+    end if
+    return false
+end function

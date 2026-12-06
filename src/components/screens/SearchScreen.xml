@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SearchScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <field id="params" type="assocarray" onChange="onParams" />
+    <field id="navigate" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[80,60]" width="600" font="font:LargeBoldSystemFont" />
+    <MiniKeyboard id="keyboard" translation="[80,220]" />
+    <Label id="status" translation="[700,520]" width="1140" horizAlign="center" wrap="true" maxLines="2" />
+    <RowList
+      id="rows"
+      translation="[700,210]"
+      itemComponentName="CoverItem"
+      itemSize="[1140,390]"
+      numRows="2"
+      rowItemSize="[[240,320]]"
+      rowItemSpacing="[[30,0]]"
+      itemSpacing="[0,20]"
+      showRowLabel="[true]"
+      rowLabelOffset="[[0,10]]"
+      vertFocusAnimationStyle="floatingFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Timer id="pause" duration="0.8" />
+  </children>
+</component>

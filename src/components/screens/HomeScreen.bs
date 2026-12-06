@@ -90,14 +90,18 @@ sub onShelves(event as object)
         m.status.text = messages.forError(response.error)
         return
     end if
-    shelves = books.bookShelves(response.data)
+    shelves = books.homeShelves(response.data)
     previous = m.rows.rowItemFocused
     root = CreateObject("roSGNode", "ContentNode")
     for each shelf in shelves
         row = root.createChild("ContentNode")
         row.title = shelf.title
         for each item in shelf.items
-            row.appendChild(books.itemNode(item, response.baseUrl))
+            if shelf.kind = "book"
+                row.appendChild(books.itemNode(item, response.baseUrl))
+            else
+                row.appendChild(books.groupNode(shelf.kind, item, response.baseUrl))
+            end if
         end for
     end for
     m.rows.content = root
@@ -132,15 +136,22 @@ sub buildMenu()
     m.actions = []
     if m.library <> invalid
         m.actions.push({ id: "all", title: tr("All books") })
-        if m.libraries.count() > 1 then m.actions.push({ id: "libraries", title: tr("Change library") })
+        m.actions.push({ id: "series", title: tr("Series") })
+        m.actions.push({ id: "authors", title: tr("Authors") })
+        m.actions.push({ id: "collections", title: tr("Collections") })
+        m.actions.push({ id: "search", title: tr("Search") })
+        if m.libraries.count() > 1 then m.actions.push({ id: "libraries", title: tr("Library") })
     end if
     m.actions.push({ id: "signout", title: tr("Sign out") })
     m.menu.removeChildrenIndex(m.menu.getChildCount(), 0)
+    ' space the entries by their own width (measured bold, the widest they get) so all fit
+    x = 0
     for i = 0 to m.actions.count() - 1
         label = m.menu.createChild("Label")
+        label.font = "font:MediumBoldSystemFont"
         label.text = m.actions[i].title
-        label.translation = [i * 360, 0]
-        label.width = 340
+        label.translation = [x, 0]
+        x = x + label.boundingRect().width + 36
     end for
     if m.actionIndex >= m.actions.count() then m.actionIndex = 0
     paintMenu()
@@ -163,12 +174,17 @@ sub onBookSelected()
     selected = m.rows.rowItemSelected
     item = m.rows.content.getChild(selected[0]).getChild(selected[1])
     m.keepId = item.id
-    m.top.navigate = { "screen": "detail", "itemId": item.id }
+    m.top.navigate = books.target(item, m.library.id)
 end sub
 
 sub activate(action as string)
     if action = "all"
-        m.top.navigate = { "screen": "library", "libraryId": m.library.id, "name": m.library.name }
+        m.top.navigate = { "screen": "library", "kind": "books", "libraryId": m.library.id, "name": m.library.name }
+    else if action = "series" or action = "authors" or action = "collections"
+        title = m.actions[m.actionIndex].title
+        m.top.navigate = { "screen": "library", "kind": action, "libraryId": m.library.id, "name": title }
+    else if action = "search"
+        m.top.navigate = { "screen": "search", "libraryId": m.library.id }
     else if action = "libraries"
         content = CreateObject("roSGNode", "ContentNode")
         for each library in m.libraries

@@ -99,15 +99,29 @@ namespace tests
 
         @describe("server data")
 
-        @it("keeps only shelves that hold books")
+        @it("keeps the book, series and author shelves that have entries")
         function _()
-            shelves = books.bookShelves([
+            shelves = books.homeShelves([
                 { "label": "A", "type": "book", "entities": [{ "id": "1" }] },
                 { "label": "B", "type": "series", "entities": [{ "id": "2" }] },
-                { "label": "C", "type": "book", "entities": [] }
+                { "label": "C", "type": "book", "entities": [] },
+                { "label": "D", "type": "episode", "entities": [{ "id": "3" }] }
             ])
-            m.assertEqual(shelves.count(), 1)
-            m.assertEqual(shelves[0].title, "A")
+            m.assertEqual(shelves.count(), 2)
+            m.assertEqual(shelves[1].kind, "series")
+        end function
+
+        @it("encodes filter values")
+        function _()
+            m.assertEqual(books.filterValue("series", "ab"), "series.YWI%3D")
+        end function
+
+        @it("finds a book's number in the right series")
+        function _()
+            m.assertEqual(books.sequenceIn("Amelia Peabody #4", "Amelia Peabody"), "4")
+            m.assertEqual(books.sequenceIn("Saga #1.5, Other #3", "Saga"), "1.5")
+            m.assertEqual(books.sequenceIn("Saga #1.5, Other #3", "Other"), "3")
+            m.assertEqual(books.sequenceIn("Saga", "Saga"), "")
         end function
 
         @it("turns an HTML description into plain text")

@@ -7,6 +7,7 @@ sub init()
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
+    m.paused = false
     paintFocus()
 end sub
 
@@ -45,6 +46,10 @@ sub onStatus()
         text = tr("Playback stopped by an error.")
     end if
     m.detail.text = text
+    if (status.state = "paused") <> m.paused
+        m.paused = status.state = "paused"
+        paintFocus()
+    end if
 end sub
 
 sub paintFocus()
@@ -56,5 +61,6 @@ sub paintFocus()
         m.edge.color = "0x606070FF"
         m.background.color = "0x181824FF"
         m.hint.text = tr("Play: pause    Replay: open")
+        if m.paused then m.hint.text = tr("Play: resume    Replay: open")
     end if
 end sub

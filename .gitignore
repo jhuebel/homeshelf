@@ -4,3 +4,4 @@ out/
 node_modules/
 __pycache__/
 spike/config.json
+docs/design-refs/

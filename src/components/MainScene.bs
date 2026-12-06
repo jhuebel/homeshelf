@@ -136,6 +136,11 @@ sub onNavigate(event as object)
         screen.api = m.api
         screen.params = target
         screen.setFocus(true)
+    else if target.screen = "search"
+        screen = pushScreen("SearchScreen")
+        screen.api = m.api
+        screen.params = target
+        screen.setFocus(true)
     else if target.screen = "detail"
         screen = pushScreen("DetailScreen")
         screen.api = m.api
