@@ -53,7 +53,7 @@ in developer mode (free, and it doesn't affect your other channels).
 1. **Turn on developer mode.** On the Roku remote press Home three times, Up twice, then
    Right, Left, Right, Left, Right. Enable the installer, set a password, and note the Roku's
    IP address (also under Settings > Network > About).
-2. **Download** `homeshelf-1.0.0.zip` from the [latest release](https://github.com/jhuebel/homeshelf/releases/latest).
+2. **Download** the `homeshelf-<version>.zip` file from the [latest release](https://github.com/jhuebel/homeshelf/releases/latest).
 3. On a computer on the same network, open `http://<your-roku-ip>` in a web browser and sign in
    with user name `rokudev` and your password.
 4. Choose **Upload**, pick the zip, and press **Install**. Homeshelf starts straight away and
