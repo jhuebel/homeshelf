@@ -194,16 +194,20 @@ namespace tests
 
         @it("offers the right choices for a book")
         function _()
-            words = { "play": "Play", "resume": "Resume", "startOver": "Start over", "playAgain": "Play again", "markFinished": "Mark finished", "markNotFinished": "Mark not finished", "finished": "Finished", "listened": "listened", "left": "left" }
+            words = { "play": "Play", "resume": "Resume", "startOver": "Start over", "playAgain": "Play again", "markFinished": "Mark finished", "markNotFinished": "Mark not finished", "markNotStarted": "Mark not started", "finished": "Finished", "listened": "listened", "left": "left" }
             fresh = books.actionChoices(invalid, words)
             m.assertEqual(fresh.count(), 2)
             m.assertEqual(fresh[0].title, "Play")
             m.assertEqual(fresh[1].title, "Mark finished")
             started = books.actionChoices({ "currentTime": 600, "isFinished": false }, words)
-            m.assertEqual(started.count(), 3)
+            m.assertEqual(started.count(), 4)
             m.assertEqual(started[0].title, "Resume")
             m.assertEqual(started[1].title, "Start over")
+            m.assertEqual(started[2].title, "Mark finished")
+            m.assertEqual(started[3].title, "Mark not started")
+            m.assertTrue(started[3].doesExist("notStarted"))
             done = books.actionChoices({ "currentTime": 600, "isFinished": true }, words)
+            m.assertEqual(done.count(), 2)
             m.assertEqual(done[0].title, "Play again")
             m.assertEqual(done[1].title, "Mark not finished")
             m.assertTrue(done[1].doesExist("mark"))

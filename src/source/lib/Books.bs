@@ -178,6 +178,8 @@ namespace books
         else
             choices.push({ "title": words.markFinished, "mark": true })
         end if
+        ' a book part way through can also be put back to not started
+        if started and not finished then choices.push({ "title": words.markNotStarted, "notStarted": true })
         return choices
     end function
 

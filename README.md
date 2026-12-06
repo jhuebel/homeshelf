@@ -12,7 +12,7 @@ Browse your library and listen from the couch, with your progress kept in sync w
 - Sign in with a server address (a home-network address and a remote one, if you have both)
   and your Audiobookshelf user name and password. Several users can share one Roku, each with
   an optional four-digit PIN and a picture of their choice.
-- Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished or not finished.
+- Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
 - Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
   collections and search, with covers, descriptions and your progress.
 - Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position

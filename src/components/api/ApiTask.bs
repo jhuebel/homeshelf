@@ -45,6 +45,7 @@ function handle(op as string, params as object) as object
     if op = "resetPin" then return resetPin(params)
     if op = "setAvatar" then return setAvatar(params)
     if op = "toggleFinished" then return toggleFinished(params)
+    if op = "markNotStarted" then return markNotStarted(params)
     if op = "delete" then return authorized("DELETE", params.path, "")
     if op = "setLibrary" then return setLibrary(params)
     if op = "get" then return authorized("GET", params.path, "")
@@ -97,6 +98,20 @@ function toggleFinished(params as object) as object
     result = authorized("PATCH", path, FormatJson({ "isFinished": finished }))
     if not result.ok then return result
     return success({ "isFinished": finished })
+end function
+
+' Put a book back to not started by discarding its progress record. Marking it "not
+' finished" does nothing for a book that is part way through, so that is not used here.
+function markNotStarted(params as object) as object
+    current = authorized("GET", "/api/me/progress/" + params.itemId, "")
+    ' nothing recorded means it is already not started
+    if not current.ok
+        if current.error = "http404" then return success({ "state": "notStarted" })
+        return current
+    end if
+    result = authorized("DELETE", "/api/me/progress/" + current.data.id, "")
+    if not result.ok then return result
+    return success({ "state": "notStarted" })
 end function
 
 function setAvatar(params as object) as object

@@ -184,7 +184,7 @@ end sub
 function bookWords() as object
     return {
         "play": tr("Play"), "resume": tr("Resume"), "startOver": tr("Start from the beginning"), "playAgain": tr("Play again"),
-        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"),
+        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"), "markNotStarted": tr("Mark as not started"),
         "goSeries": tr("Go to series"), "goAuthor": tr("Go to author"),
         "finished": tr("Finished"), "listened": tr("listened"), "left": tr("left")
     }
@@ -223,6 +223,8 @@ sub onBookOption(event as object)
     choice = m.optionChoices[index]
     if choice.doesExist("mark")
         toggleFinished(m.optionTarget)
+    else if choice.doesExist("notStarted")
+        markNotStarted(m.optionTarget)
     else if choice.doesExist("go")
         navigate(choice.go)
     else
@@ -232,7 +234,30 @@ end sub
 
 ' Screens ask for this with navigate: mark a book finished, or not finished if it is already.
 sub toggleFinished(target as object)
+    stopIfPlaying(target.itemId)
     sendRequest(m.api, "toggleFinished", { "itemId": target.itemId, "title": target.title }, "onToggled")
+end sub
+
+sub markNotStarted(target as object)
+    stopIfPlaying(target.itemId)
+    sendRequest(m.api, "markNotStarted", { "itemId": target.itemId, "title": target.title }, "onNotStarted")
+end sub
+
+' A book that is playing would save its position again straight after, undoing the change.
+sub stopIfPlaying(itemId as string)
+    status = m.player.status
+    if playerActive() and status.itemId = itemId then m.player.callFunc("stopBook", invalid)
+end sub
+
+sub onNotStarted(event as object)
+    response = event.getData()
+    if not response.ok
+        showToast(messages.forError(response.error))
+        return
+    end if
+    showToast(event.getRoSGNode().params.title + ": " + tr("marked as not started"))
+    screen = topScreen()
+    if screen <> invalid then screen.callFunc("refresh", invalid)
 end sub
 
 sub onToggled(event as object)
@@ -259,6 +284,10 @@ sub navigate(target as object)
     end if
     if target.screen = "bookOptions"
         showBookOptions(target)
+        return
+    end if
+    if target.screen = "markNotStarted"
+        markNotStarted(target)
         return
     end if
     if target.screen = "library"

@@ -64,6 +64,15 @@ sub onItem(event as object)
     m.choices = books.actionChoices(saved, words, item)
     m.title_ = books.metadataText(item, "title")
 
+    ' a long list of choices (in progress, a series and several authors) needs the room
+    if m.choices.count() > 5
+        m.cover.height = 340
+        m.actions.translation = [180, 470]
+    else
+        m.cover.height = 420
+        m.actions.translation = [180, 556]
+    end if
+
     m.actions.removeChildrenIndex(m.actions.getChildCount(), 0)
     ' stacked under the cover, all the same width
     y = 0
@@ -87,7 +96,7 @@ end sub
 function bookWords() as object
     return {
         "play": tr("Play"), "resume": tr("Resume"), "startOver": tr("Start from the beginning"), "playAgain": tr("Play again"),
-        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"),
+        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"), "markNotStarted": tr("Mark as not started"),
         "goSeries": tr("Go to series"), "goAuthor": tr("Go to author"),
         "finished": tr("Finished"), "listened": tr("listened"), "left": tr("left")
     }
@@ -111,6 +120,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         choice = m.choices[m.index]
         if choice.doesExist("mark")
             markBook()
+        else if choice.doesExist("notStarted")
+            m.top.navigate = { "screen": "markNotStarted", "itemId": m.top.params.itemId, "title": m.title_ }
         else if choice.doesExist("go")
             m.top.navigate = choice.go
         else
