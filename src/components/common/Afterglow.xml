@@ -14,10 +14,10 @@
     <!-- true black, so an OLED screen can switch the pixels off -->
     <Rectangle width="1920" height="1080" color="0x000000FF" />
     <Group id="lava">
-      <Poster id="blob1" uri="pkg:/images/afterglow_blob.png" width="700" height="700" translation="[100,100]" blendColor="0xB8561AFF" />
-      <Poster id="blob2" uri="pkg:/images/afterglow_blob.png" width="600" height="600" translation="[1400,50]" blendColor="0xD98A2BFF" />
-      <Poster id="blob3" uri="pkg:/images/afterglow_blob.png" width="800" height="800" translation="[1500,250]" blendColor="0x9C2F1CFF" />
-      <Poster id="blob4" uri="pkg:/images/afterglow_blob.png" width="560" height="560" translation="[400,700]" blendColor="0xC47A2EFF" />
+      <Poster id="blob1" uri="pkg:/images/afterglow_blob_700.png" width="700" height="700" translation="[100,100]" blendColor="0xB8561AFF" />
+      <Poster id="blob2" uri="pkg:/images/afterglow_blob_600.png" width="600" height="600" translation="[1400,50]" blendColor="0xD98A2BFF" />
+      <Poster id="blob3" uri="pkg:/images/afterglow_blob_800.png" width="800" height="800" translation="[1500,250]" blendColor="0x9C2F1CFF" />
+      <Poster id="blob4" uri="pkg:/images/afterglow_blob_560.png" width="560" height="560" translation="[400,700]" blendColor="0xC47A2EFF" />
     </Group>
     <!-- fades the glow to black before it reaches the edges and corners -->
     <Poster uri="pkg:/images/afterglow_vignette.png" width="1920" height="1080" />
