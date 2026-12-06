@@ -153,7 +153,8 @@ function tileFor(entry as object, baseUrl as string) as object
     seriesName = m.top.params.seriesName
     if seriesName <> invalid
         number = books.sequenceIn(books.metadataText(entry, "seriesName"), seriesName)
-        if number <> "" then node.title = "#" + number + "  " + node.title
+        ' a list row already says the number on its own line
+        if number <> "" and not m.isList then node.title = "#" + number + "  " + node.title
     end if
     return node
 end function
