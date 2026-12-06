@@ -3,14 +3,33 @@
   <interface>
     <field id="api" type="node" />
     <field id="account" type="assocarray" onChange="onAccount" />
-    <field id="playItem" type="string" alwaysNotify="true" />
+    <field id="navigate" type="assocarray" alwaysNotify="true" />
     <field id="signedOut" type="boolean" alwaysNotify="true" />
-    <function name="reload" />
+    <function name="refresh" />
   </interface>
   <children>
-    <Label id="heading" translation="[160,80]" font="font:LargeBoldSystemFont" />
-    <Label id="server" translation="[160,160]" width="1600" font="font:SmallSystemFont" />
-    <Label id="status" translation="[160,210]" width="1600" />
-    <LabelList id="menu" translation="[160,280]" itemSize="[1600,60]" numRows="11" />
+    <Group id="menuKeys" focusable="true" />
+    <Label id="heading" translation="[80,50]" width="1760" font="font:LargeBoldSystemFont" />
+    <Label id="server" translation="[80,50]" width="1760" horizAlign="right" font="font:SmallestSystemFont" />
+    <Group id="menu" translation="[80,130]" />
+    <Label id="status" translation="[80,520]" width="1760" horizAlign="center" wrap="true" maxLines="2" />
+    <RowList
+      id="rows"
+      translation="[80,210]"
+      itemComponentName="CoverItem"
+      itemSize="[1760,390]"
+      numRows="2"
+      rowItemSize="[[240,320]]"
+      rowItemSpacing="[[30,0]]"
+      itemSpacing="[0,20]"
+      showRowLabel="[true]"
+      rowLabelOffset="[[0,10]]"
+      vertFocusAnimationStyle="floatingFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Group id="picker" visible="false">
+      <Rectangle translation="[960,0]" width="960" height="1080" color="0x181824F8" />
+      <Label id="pickerHeading" translation="[1040,100]" font="font:LargeBoldSystemFont" />
+      <LabelList id="pickerList" translation="[1040,200]" itemSize="[800,64]" numRows="10" />
+    </Group>
   </children>
 </component>

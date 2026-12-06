@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="CoverItem" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+  </interface>
+  <children>
+    <Rectangle width="240" height="240" color="0x40404CFF" />
+    <Poster id="poster" width="240" height="240" loadDisplayMode="scaleToFit" />
+    <Label id="title" translation="[0,248]" width="240" height="72" lineSpacing="0" wrap="true" maxLines="2" font="font:SmallestSystemFont" />
+  </children>
+</component>

@@ -77,31 +77,55 @@ end sub
 sub showHome(account as object)
     clearScreens()
     screen = m.screens.createChild("HomeScreen")
-    screen.api = m.api
     screen.observeField("signedOut", "onSignedOut")
-    screen.observeField("playItem", "onPlayItem")
-    m.home = screen
+    screen.observeField("navigate", "onNavigate")
+    screen.api = m.api
     screen.account = account
     screen.setFocus(true)
-end sub
-
-sub onPlayItem(event as object)
-    m.home.visible = false
-    screen = m.screens.createChild("NowPlayingScreen")
-    screen.player = m.player
-    screen.observeField("closed", "onPlayerClosed")
-    screen.setFocus(true)
-    m.player.callFunc("start", event.getData())
-end sub
-
-sub onPlayerClosed(event as object)
-    m.screens.removeChild(event.getRoSGNode())
-    m.home.visible = true
-    m.home.setFocus(true)
-    m.home.callFunc("reload", invalid)
 end sub
 
 sub onSignedOut()
     m.saved = invalid
     showSignIn("")
+end sub
+
+' ---- screen stack: the newest screen is on top, the ones below are hidden, not destroyed
+
+function pushScreen(kind as string) as object
+    count = m.screens.getChildCount()
+    if count > 0 then m.screens.getChild(count - 1).visible = false
+    screen = m.screens.createChild(kind)
+    screen.observeField("closed", "onScreenClosed")
+    if screen.hasField("navigate") then screen.observeField("navigate", "onNavigate")
+    return screen
+end function
+
+sub onScreenClosed(event as object)
+    m.screens.removeChild(event.getRoSGNode())
+    count = m.screens.getChildCount()
+    if count = 0 then return
+    screen = m.screens.getChild(count - 1)
+    screen.visible = true
+    screen.setFocus(true)
+    screen.callFunc("refresh", invalid)
+end sub
+
+sub onNavigate(event as object)
+    target = event.getData()
+    if target.screen = "library"
+        screen = pushScreen("LibraryScreen")
+        screen.api = m.api
+        screen.params = target
+        screen.setFocus(true)
+    else if target.screen = "detail"
+        screen = pushScreen("DetailScreen")
+        screen.api = m.api
+        screen.params = target
+        screen.setFocus(true)
+    else if target.screen = "play"
+        screen = pushScreen("NowPlayingScreen")
+        screen.player = m.player
+        screen.setFocus(true)
+        m.player.callFunc("start", target)
+    end if
 end sub

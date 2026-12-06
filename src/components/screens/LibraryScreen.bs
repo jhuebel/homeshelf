@@ -1,0 +1,91 @@
+' Every book in a library by title. Once the total is known the grid gets a slot for each
+' book, so it scrolls and wraps correctly; pages are filled in around the focus.
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Books.bs"
+
+sub init()
+    m.grid = m.top.findNode("grid")
+    m.status = m.top.findNode("status")
+    m.grid.observeField("itemFocused", "onFocused")
+    m.grid.observeField("itemSelected", "onSelected")
+    m.top.observeField("focusedChild", "onFocus")
+    m.pageSize = 48
+    m.total = -1
+    m.requested = {}
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.grid.setFocus(true)
+end sub
+
+sub onParams()
+    m.top.findNode("heading").text = m.top.params.name
+    m.status.text = tr("Loading...")
+    loadPage(0)
+end sub
+
+sub loadPage(page as integer)
+    key = page.toStr()
+    if m.requested.doesExist(key) then return
+    m.requested[key] = true
+    path = "/api/libraries/" + m.top.params.libraryId + "/items?limit=" + m.pageSize.toStr() + "&page=" + key + "&minified=1&sort=media.metadata.title"
+    sendRequest(m.top.api, "get", { "path": path, "page": page }, "onPage")
+end sub
+
+sub onPage(event as object)
+    page = event.getRoSGNode().params.page
+    response = event.getData()
+    if not response.ok
+        ' let a later move try this page again
+        m.requested.delete(page.toStr())
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    m.status.text = ""
+    if m.total < 0
+        m.total = response.data.total
+        content = CreateObject("roSGNode", "ContentNode")
+        content.createChildren(m.total, "ContentNode")
+        m.content = content
+        m.grid.content = content
+        if m.total = 0 then m.status.text = tr("This library has no books yet.")
+    end if
+    index = page * m.pageSize
+    for each item in response.data.results
+        if index < m.content.getChildCount() then m.content.replaceChild(books.itemNode(item, response.baseUrl), index)
+        index = index + 1
+    end for
+    updateCount()
+end sub
+
+sub updateCount()
+    if m.total <= 0 then return
+    focused = m.grid.itemFocused
+    if focused < 0 then focused = 0
+    m.top.findNode("count").text = (focused + 1).toStr() + " / " + m.total.toStr()
+end sub
+
+sub onFocused()
+    updateCount()
+    for each page in books.pagesAround(m.grid.itemFocused, m.total, m.pageSize, 18)
+        loadPage(page)
+    end for
+end sub
+
+sub onSelected()
+    id = m.content.getChild(m.grid.itemSelected).id
+    ' an empty slot is still loading
+    if id <> "" then m.top.navigate = { "screen": "detail", "itemId": id }
+end sub
+
+sub refresh(unused as dynamic)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function

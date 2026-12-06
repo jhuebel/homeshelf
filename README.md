@@ -1,6 +1,6 @@
 # ABSRock
 
-Audiobookshelf audiobook player for Roku. Currently at milestone 2: core player.
+Audiobookshelf audiobook player for Roku. Currently at milestone 3: browsing.
 Needs Audiobookshelf 2.26.0 or newer.
 
 ## Build and run

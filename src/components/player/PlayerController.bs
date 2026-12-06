@@ -32,12 +32,13 @@ end sub
 
 ' ---- interface
 
-sub start(itemId as string)
+' options: itemId, and resumeAt (-1 for the position saved on the server)
+sub start(options as object)
     stopBook(invalid)
-    m.itemId = itemId
+    m.itemId = options.itemId
     m.state = "loading"
     publish()
-    openSession(-1)
+    openSession(options.resumeAt)
 end sub
 
 sub togglePause(unused as dynamic)

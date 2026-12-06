@@ -38,6 +38,18 @@ One device and two books; treat as observations, not guarantees.
   already hidden the list, ignore that OK or it acts twice (here it paused right after a seek).
 - Pausing just after a seek could leave `Video` stuck buffering (observed once, cause inferred).
 
+## Grid slots (All books)
+Time to create empty slots on the render thread with `createChildren`, and memory used (4660X):
+
+| Books | Time | Approx. memory |
+|---|---|---|
+| 1,000 | 29 ms | 2 MB |
+| 10,000 | 0.30 s | 10 MB |
+| 20,000 | 0.61 s | 20 MB |
+| 50,000 | 1.5 s | 60 MB |
+
+Not measured: slower Roku models, and the extra memory of filled slots (kept once loaded).
+
 ## Still to test
 - Token refresh after more than an hour of playback, and recovery after a server restart mid-book.
 - Speed across a file change.

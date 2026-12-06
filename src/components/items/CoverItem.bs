@@ -1,0 +1,13 @@
+sub init()
+    m.poster = m.top.findNode("poster")
+    m.poster.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.poster.initClientCertificates()
+    m.title = m.top.findNode("title")
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.poster.uri = content.hdPosterUrl
+    m.title.text = content.title
+end sub

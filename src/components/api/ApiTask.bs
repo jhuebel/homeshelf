@@ -35,6 +35,7 @@ function handle(op as string, params as object) as object
     if op = "restore" then return restore()
     if op = "signIn" then return signIn(params)
     if op = "signOut" then return signOut()
+    if op = "setLibrary" then return setLibrary(params)
     if op = "get" then return authorized("GET", params.path, "")
     if op = "post" then return authorized("POST", params.path, FormatJson(params.body))
     return failure("badRequest")
@@ -53,11 +54,24 @@ function accountSummary() as object
     return {
         "username": m.account.username,
         "serverUrl": m.baseUrl,
-        "isLocal": m.baseUrl = m.account.localUrl
+        "isLocal": m.baseUrl = m.account.localUrl,
+        "libraryId": libraryChoice()
     }
 end function
 
+function libraryChoice() as string
+    if m.account.libraryId = invalid then return ""
+    return m.account.libraryId
+end function
+
 ' ---- operations
+
+function setLibrary(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    m.account["libraryId"] = params.libraryId
+    if not storeAccount() then return failure("storage")
+    return success(invalid)
+end function
 
 function restore() as object
     data = accounts.load()

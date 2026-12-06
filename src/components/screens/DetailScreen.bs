@@ -1,0 +1,90 @@
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Playback.bs"
+
+sub init()
+    for each id in ["cover", "title", "series", "author", "narrator", "facts", "progress", "description", "actions", "status"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+    m.actions.observeField("itemSelected", "onAction")
+    m.top.observeField("focusedChild", "onFocus")
+    m.choices = []
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.actions.setFocus(true)
+end sub
+
+sub onParams()
+    m.status.text = tr("Loading...")
+    load()
+end sub
+
+sub refresh(unused as dynamic)
+    load()
+end sub
+
+sub load()
+    sendRequest(m.top.api, "get", { "path": "/api/items/" + m.top.params.itemId + "?expanded=1&include=progress" }, "onItem")
+end sub
+
+sub onItem(event as object)
+    response = event.getData()
+    if not response.ok
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    m.status.text = ""
+    item = response.data
+    m.cover.uri = books.coverUrl(response.baseUrl, item.id, 600)
+    m.title.text = books.metadataText(item, "title")
+    m.series.text = books.metadataText(item, "seriesName")
+    m.author.text = books.metadataText(item, "authorName")
+    narrator = books.metadataText(item, "narratorName")
+    m.narrator.text = ""
+    if narrator <> "" then m.narrator.text = tr("Read by") + " " + narrator
+
+    duration = 0
+    if item.media.duration <> invalid then duration = item.media.duration
+    facts = books.durationText(duration)
+    year = books.metadataText(item, "publishedYear")
+    if year <> "" then facts = year + "   -   " + facts
+    m.facts.text = facts
+    m.description.text = books.plainText(books.metadataText(item, "description"))
+
+    saved = item.userMediaProgress
+    m.choices = []
+    m.progress.text = ""
+    if saved <> invalid and saved.isFinished = true
+        m.progress.text = tr("Finished")
+        m.choices.push({ title: tr("Play again"), resumeAt: 0 })
+    else if saved <> invalid and saved.currentTime <> invalid and saved.currentTime >= 1
+        m.progress.text = playback.formatTime(saved.currentTime) + " " + tr("listened") + "   -   " + books.durationText(duration - saved.currentTime) + " " + tr("left")
+        m.choices.push({ title: tr("Resume"), resumeAt: -1 })
+        m.choices.push({ title: tr("Start from the beginning"), resumeAt: 0 })
+    else
+        m.choices.push({ title: tr("Play"), resumeAt: -1 })
+    end if
+
+    content = CreateObject("roSGNode", "ContentNode")
+    for each choice in m.choices
+        content.createChild("ContentNode").title = choice.title
+    end for
+    m.actions.content = content
+end sub
+
+sub onAction()
+    choice = m.choices[m.actions.itemSelected]
+    m.top.navigate = { "screen": "play", "itemId": m.top.params.itemId, "resumeAt": choice.resumeAt }
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function

@@ -1,6 +1,7 @@
 import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Books.bs"
 
 namespace tests
 
@@ -89,6 +90,57 @@ namespace tests
         function _()
             m.assertEqual(playback.mediaUrl("https://h", "s1", { "index": 2, "contentUrl": "/api/items/a/file/1" }), "https://h/public/session/s1/track/2")
             m.assertEqual(playback.mediaUrl("https://h", "s1", { "index": 1, "contentUrl": "/hls/s1/output.m3u8" }), "https://h/hls/s1/output.m3u8")
+        end function
+
+    end class
+
+    @suite("Books")
+    class BooksTests extends rooibos.BaseTestSuite
+
+        @describe("server data")
+
+        @it("keeps only shelves that hold books")
+        function _()
+            shelves = books.bookShelves([
+                { "label": "A", "type": "book", "entities": [{ "id": "1" }] },
+                { "label": "B", "type": "series", "entities": [{ "id": "2" }] },
+                { "label": "C", "type": "book", "entities": [] }
+            ])
+            m.assertEqual(shelves.count(), 1)
+            m.assertEqual(shelves[0].title, "A")
+        end function
+
+        @it("turns an HTML description into plain text")
+        function _()
+            m.assertEqual(books.plainText("<p>One &amp; <b>two</b></p><p>Three&nbsp;&quot;four&quot;</p>"), "One & two" + Chr(10) + "Three " + Chr(34) + "four" + Chr(34))
+        end function
+
+        @it("describes durations")
+        function _()
+            m.assertEqual(books.durationText(59 * 60), "59 min")
+            m.assertEqual(books.durationText(45011), "12 h 30 min")
+        end function
+
+        @it("asks for the pages around the focus")
+        function _()
+            m.assertEqual(FormatJson(books.pagesAround(0, 65, 48, 18)), "[0]")
+            m.assertEqual(FormatJson(books.pagesAround(40, 65, 48, 18)), "[0,1]")
+            m.assertEqual(FormatJson(books.pagesAround(64, 65, 48, 18)), "[0,1]")
+            m.assertEqual(FormatJson(books.pagesAround(500, 1000, 48, 18)), "[10]")
+            m.assertEqual(books.pagesAround(0, 0, 48, 18).count(), 0)
+        end function
+
+        @it("finds a book that moved on the shelves")
+        function _()
+            shelves = [{ "items": [{ "id": "b" }, { "id": "a" }] }, { "items": [{ "id": "c" }, { "id": "a" }] }]
+            m.assertEqual(FormatJson(books.findInShelves(shelves, "a", 1)), "[1,1]")
+            m.assertEqual(FormatJson(books.findInShelves(shelves, "b", 1)), "[0,0]")
+            m.assertInvalid(books.findInShelves(shelves, "z", 0))
+        end function
+
+        @it("tolerates missing metadata")
+        function _()
+            m.assertEqual(books.metadataText({ "id": "x" }, "title"), "")
         end function
 
     end class

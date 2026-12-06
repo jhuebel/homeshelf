@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="LibraryScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <field id="params" type="assocarray" onChange="onParams" />
+    <field id="navigate" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[110,60]" width="1700" font="font:LargeBoldSystemFont" />
+    <Label id="count" translation="[110,60]" width="1700" horizAlign="right" />
+    <Label id="status" translation="[110,520]" width="1700" horizAlign="center" wrap="true" maxLines="2" />
+    <MarkupGrid
+      id="grid"
+      translation="[110,170]"
+      itemComponentName="CoverItem"
+      numColumns="6"
+      numRows="2"
+      itemSize="[240,320]"
+      itemSpacing="[44,40]" />
+  </children>
+</component>

@@ -1,0 +1,84 @@
+' Turning server data into what the screens show.
+namespace books
+
+    function coverUrl(baseUrl as string, itemId as string, width as integer) as string
+        return baseUrl + "/api/items/" + itemId + "/cover?width=" + width.toStr() + "&format=jpeg"
+    end function
+
+    function metadataText(item as object, key as string) as string
+        if item.media = invalid or item.media.metadata = invalid then return ""
+        value = item.media.metadata[key]
+        if value = invalid then return ""
+        return value
+    end function
+
+    ' Pages holding the items within margin of the focused one.
+    function pagesAround(focus as integer, total as integer, pageSize as integer, margin as integer) as object
+        pages = []
+        if total <= 0 then return pages
+        first = focus - margin
+        if first < 0 then first = 0
+        last = focus + margin
+        if last > total - 1 then last = total - 1
+        for page = first \ pageSize to last \ pageSize
+            pages.push(page)
+        end for
+        return pages
+    end function
+
+    ' [row, column] of a book, looking in the preferred row first; invalid if it is gone.
+    function findInShelves(shelves as object, itemId as string, preferredRow as integer) as dynamic
+        order = []
+        if preferredRow >= 0 and preferredRow < shelves.count() then order.push(preferredRow)
+        for row = 0 to shelves.count() - 1
+            if row <> preferredRow then order.push(row)
+        end for
+        for each row in order
+            for column = 0 to shelves[row].items.count() - 1
+                if shelves[row].items[column].id = itemId then return [row, column]
+            end for
+        end for
+        return invalid
+    end function
+
+    ' The home shelves that hold books. Series and author shelves come later.
+    function bookShelves(shelves as dynamic) as object
+        result = []
+        if shelves = invalid then return result
+        for each shelf in shelves
+            if shelf.type = "book" and shelf.entities <> invalid and shelf.entities.count() > 0
+                result.push({ "title": shelf.label, "items": shelf.entities })
+            end if
+        end for
+        return result
+    end function
+
+    ' One cell for a RowList or MarkupGrid.
+    function itemNode(item as object, baseUrl as string) as object
+        node = CreateObject("roSGNode", "ContentNode")
+        node.id = item.id
+        node.title = books.metadataText(item, "title")
+        node.description = books.metadataText(item, "authorName")
+        node.hdPosterUrl = books.coverUrl(baseUrl, item.id, 300)
+        return node
+    end function
+
+    ' Descriptions often arrive as HTML.
+    function plainText(html as string) as string
+        text = CreateObject("roRegex", "<\s*(br|/p|/div|/li)\s*/?>", "i").ReplaceAll(html, Chr(10))
+        text = CreateObject("roRegex", "<[^>]*>", "").ReplaceAll(text, "")
+        quote = Chr(34)
+        for each pair in [["&nbsp;", " "], ["&quot;", quote], ["&#39;", "'"], ["&apos;", "'"], ["&lt;", "<"], ["&gt;", ">"], ["&amp;", "&"]]
+            text = text.Replace(pair[0], pair[1])
+        end for
+        text = CreateObject("roRegex", "\n\s*\n+", "").ReplaceAll(text, Chr(10))
+        return text.trim()
+    end function
+
+    function durationText(seconds as float) as string
+        minutes = Int(seconds / 60)
+        if minutes < 60 then return minutes.toStr() + " min"
+        return (minutes \ 60).toStr() + " h " + (minutes mod 60).toStr() + " min"
+    end function
+
+end namespace
