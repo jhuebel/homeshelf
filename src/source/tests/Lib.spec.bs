@@ -508,6 +508,16 @@ namespace tests
             m.assertEqual(node.description, "1 book")
         end function
 
+        @it("describes a file for the player badges")
+        function _()
+            m.assertEqual(playback.badges({ "codec": "aac", "bitRate": 62794, "channels": 2, "channelLayout": "stereo" }).join(","), "AAC,63 kbps,Stereo")
+            m.assertEqual(playback.badges({ "codec": "mp3", "bitRate": 64000, "channels": 1, "channelLayout": "mono" }).join(","), "MP3,64 kbps,Mono")
+            m.assertEqual(playback.badges({ "codec": "flac", "channels": 6, "channelLayout": "5.1" }).join(","), "FLAC,5.1")
+            m.assertEqual(playback.badges({ "codec": "opus", "channels": 3 }).join(","), "OPUS,3 channels")
+            m.assertEqual(playback.badges({}).count(), 0)
+            m.assertEqual(playback.badges(invalid).count(), 0)
+        end function
+
         @it("measures how far through a series someone is")
         function _()
             marks = { "a": { "p": 1.0, "f": true }, "b": { "p": 0.5, "f": false } }

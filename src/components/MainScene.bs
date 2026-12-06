@@ -14,6 +14,7 @@ sub init()
     m.player = m.top.findNode("player")
     m.player.api = m.api
     m.mini = m.top.findNode("mini")
+    m.clock = m.top.findNode("clock")
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
     m.upNext = invalid
@@ -477,10 +478,23 @@ sub updateMini()
     show = playerActive() and screen <> invalid
     if show then show = screen.subtype() <> "NowPlayingScreen" and screen.subtype() <> "SignInScreen" and screen.subtype() <> "UsersScreen"
     m.mini.visible = show
+    showClock(screen)
     ' never leave focus on a panel that has gone away
     if not show and m.miniKeys.hasFocus()
         leaveMini()
     end if
+end sub
+
+' The time shows in the top right of every screen that does not draw its own: the player has
+' one, and the sign-in and user screens have none. It steps left to make room for the mini player.
+sub showClock(screen as dynamic)
+    visible = screen <> invalid
+    if visible
+        kind = screen.subtype()
+        visible = kind <> "NowPlayingScreen" and kind <> "SignInScreen" and kind <> "UsersScreen" and kind <> "AvatarScreen"
+    end if
+    m.clock.visible = visible
+    if m.mini.visible then m.clock.translation = [1070, 56] else m.clock.translation = [1680, 56]
 end sub
 
 sub leaveMini()

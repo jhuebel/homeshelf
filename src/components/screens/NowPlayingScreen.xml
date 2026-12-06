@@ -13,6 +13,8 @@
     <Label id="title" translation="[980,130]" width="820" height="130" wrap="true" maxLines="2" vertAlign="bottom" font="font:LargeBoldSystemFont" />
     <Label id="author" translation="[980,272]" width="820" color="0xC8C8D0FF" />
     <Label id="series" translation="[980,316]" width="820" color="0xFFD54FFF" font="font:SmallSystemFont" />
+    <Group id="badges" translation="[980,358]" />
+    <Clock id="clock" translation="[1680,44]" />
     <Label id="chapter" translation="[980,398]" width="820" horizAlign="center" font="font:MediumBoldSystemFont" />
     <Rectangle id="track" translation="[980,460]" width="820" height="8" color="0xFFFFFF40" />
     <Rectangle id="bar" translation="[980,460]" width="0" height="8" color="0xFFFFFFFF" />

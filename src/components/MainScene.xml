@@ -8,6 +8,7 @@
   <children>
     <PlayerController id="player" />
     <Group id="screens" />
+    <Clock id="clock" translation="[1680,56]" visible="false" />
     <MiniPlayer id="mini" translation="[1260,30]" visible="false" />
     <Group id="miniKeys" focusable="true" />
     <Sidebar id="sidebar" visible="false" />
