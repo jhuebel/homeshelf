@@ -1,6 +1,8 @@
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Prefs.bs"
+import "pkg:/source/lib/Afterglow.bs"
 
 sub init()
     ' every screen sits on the same dark background unless it draws its own
@@ -15,6 +17,10 @@ sub init()
     m.player.api = m.api
     m.mini = m.top.findNode("mini")
     m.clock = m.top.findNode("clock")
+    m.afterglow = m.top.findNode("afterglow")
+    m.afterglow.observeField("wake", "onAfterglowWake")
+    m.top.findNode("idleTimer").observeField("fire", "checkIdle")
+    m.deviceSettings = device.defaults()
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
     m.upNext = invalid
@@ -42,8 +48,69 @@ sub init()
     m.lockedName = ""
     m.top.setFocus(true)
     restoreSession()
+    sendRequest(m.api, "deviceSettings", {}, "onDeviceSettings")
     m.top.signalBeacon("AppLaunchComplete")
 end sub
+
+' ---- the screensaver
+
+sub onDeviceSettings(event as object)
+    response = event.getData()
+    if response.ok then m.deviceSettings = response.data
+end sub
+
+' The settings screen changed a Roku-wide setting.
+sub onDeviceChanged(event as object)
+    change = event.getData()
+    m.deviceSettings[change.key] = change.value
+end sub
+
+' Every 10 seconds: has nothing been pressed for long enough? That is true whatever is on
+' screen, because a still screen is what burns in, whether a book is playing, paused, or not loaded.
+sub checkIdle()
+    if m.afterglow.visible then return
+    idle = CreateObject("roDeviceInfo").TimeSinceLastKeypress()
+    if afterglow.shouldStart(idle, m.deviceSettings.screensaverMinutes, m.top.dialog <> invalid) then showAfterglow()
+end sub
+
+sub showAfterglow()
+    m.focusBeforeGlow = focusedLeaf()
+    m.afterglow.player = m.player
+    m.afterglow.visible = true
+    m.afterglow.callFunc("begin")
+    m.afterglow.setFocus(true)
+    ' a book (playing or paused) lends its colours; with none, the warm default ones are used
+    book = m.player.book
+    if book <> invalid and book.paletteUrl <> invalid and playerActive() then sendRequest(m.api, "coverColors", { "url": book.paletteUrl }, "onCoverColors")
+end sub
+
+sub onCoverColors(event as object)
+    response = event.getData()
+    if response.ok and m.afterglow.visible then m.afterglow.colors = response.data.colors
+end sub
+
+' Any button ends it, and the screen it covered gets focus back.
+sub onAfterglowWake()
+    m.afterglow.callFunc("finish")
+    m.afterglow.visible = false
+    if m.focusBeforeGlow <> invalid
+        m.focusBeforeGlow.setFocus(true)
+    else
+        screen = topScreen()
+        if screen <> invalid then screen.setFocus(true)
+    end if
+    m.focusBeforeGlow = invalid
+end sub
+
+function focusedLeaf() as dynamic
+    node = m.top.focusedChild
+    if node = invalid then return invalid
+    ' the node that has the focus reports itself as its own focused child
+    while node.focusedChild <> invalid and not node.focusedChild.isSameNode(node)
+        node = node.focusedChild
+    end while
+    return node
+end function
 
 sub restoreSession()
     clearScreens()
@@ -430,6 +497,8 @@ sub navigate(target as object)
         screen.settings = m.account.settings
         screen.avatar = m.account.avatar
         screen.hasPin = m.account.hasPin
+        screen.device = m.deviceSettings
+        screen.observeField("deviceChanged", "onDeviceChanged")
         screen.observeField("changed", "onSettingChanged")
         screen.observeField("action", "onSettingsAction")
         screen.setFocus(true)

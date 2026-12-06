@@ -218,6 +218,7 @@ sub onSession(event as object)
         "author": textOr(data.displayAuthor, ""),
         "coverUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=800&format=jpeg",
         "washUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=4&format=jpeg",
+        "paletteUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=16&format=jpeg",
         "chapters": chapters
     }
 

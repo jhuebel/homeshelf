@@ -1,28 +1,14 @@
 ' The time of day, small, following the Roku's own 12 or 24 hour setting. Checked every
 ' 15 seconds, which is often enough to change on the minute.
+import "pkg:/source/lib/ClockText.bs"
+
 sub init()
     m.time = m.top.findNode("time")
-    m.twelveHour = CreateObject("roDeviceInfo").GetClockFormat() <> "24h"
     m.top.findNode("tick").observeField("fire", "update")
     update()
 end sub
 
 sub update()
-    now = CreateObject("roDateTime")
-    now.ToLocalTime()
-    hours = now.GetHours()
-    minutes = now.GetMinutes().toStr()
-    if minutes.len() < 2 then minutes = "0" + minutes
-    if m.twelveHour
-        suffix = "AM"
-        if hours >= 12 then suffix = "PM"
-        hours = hours mod 12
-        if hours = 0 then hours = 12
-        text = hours.toStr() + ":" + minutes + " " + suffix
-    else
-        text = hours.toStr()
-        if text.len() < 2 then text = "0" + text
-        text = text + ":" + minutes
-    end if
+    text = clocktext.now()
     if m.time.text <> text then m.time.text = text
 end sub

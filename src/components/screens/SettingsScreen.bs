@@ -9,13 +9,65 @@ sub init()
     m.list = m.top.findNode("list")
     m.list.observeField("itemSelected", "onSelected")
     m.top.observeField("focusedChild", "onFocus")
+    m.deviceList = m.top.findNode("deviceList")
+    m.deviceList.observeField("itemSelected", "onDeviceSelected")
+    m.top.findNode("rokuSection").text = UCase(tr("For this Roku"))
+    m.top.findNode("rokuNote").text = tr("When this is Off, your Roku's own screensaver can run as usual. If the Roku's own screensaver starts first, it replaces this one.")
+    m.deviceValues = device.defaults()
     m.values = prefs.defaults()
     m.username = ""
     render()
+    renderDevice()
 end sub
 
 sub onFocus()
     if m.top.hasFocus() then m.list.setFocus(true)
+end sub
+
+sub onDevice()
+    stored = m.top.device
+    for each key in m.deviceValues
+        if stored[key] <> invalid and device.isValid(key, stored[key]) then m.deviceValues[key] = stored[key]
+    end for
+    renderDevice()
+end sub
+
+sub renderDevice()
+    root = CreateObject("roSGNode", "ContentNode")
+    row = root.createChild("ContentNode")
+    row.addFields({ "layout": "", "columns": 0, "dimmed": false })
+    row.title = tr("Screensaver after")
+    row.description = device.minutesText(m.deviceValues.screensaverMinutes)
+    row.shortDescriptionLine1 = tr("OK to choose")
+    m.deviceList.content = root
+end sub
+
+' The delays on offer, in a list, with the current one marked.
+sub onDeviceSelected()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Screensaver after")
+    buttons = []
+    for each choice in device.choices()
+        text = device.minutesText(choice)
+        if choice = m.deviceValues.screensaverMinutes then text = text + "  (" + tr("current") + ")"
+        buttons.push(text)
+    end for
+    buttons.push(tr("Cancel"))
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onDelayPicked")
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onDelayPicked(event as object)
+    dialog = event.getRoSGNode()
+    index = dialog.buttonSelected
+    dialog.close = true
+    choices = device.choices()
+    if index < 0 or index >= choices.count() then return
+    m.deviceValues.screensaverMinutes = choices[index]
+    renderDevice()
+    sendRequest(m.top.api, "setDevice", { "key": "screensaverMinutes", "value": choices[index] }, "")
+    m.top.deviceChanged = { "key": "screensaverMinutes", "value": choices[index] }
 end sub
 
 sub refresh(unused as dynamic)
@@ -119,6 +171,14 @@ sub change(key as string, value as dynamic)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' Down from the last user row goes to the Roku row, and Up comes back
+    if press and key = "down" and m.list.hasFocus()
+        m.deviceList.setFocus(true)
+        return true
+    else if press and key = "up" and m.deviceList.hasFocus()
+        m.list.setFocus(true)
+        return true
+    end if
     if press and key = "back"
         m.top.closed = true
         return true
