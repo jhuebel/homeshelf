@@ -15,6 +15,7 @@ sub init()
     m.requested = {}
     m.marks = invalid
     m.kind = ""
+    m.isList = false
 end sub
 
 sub onFocus()
@@ -43,7 +44,8 @@ sub applyLayout()
         if m.top.settings.libraryView <> invalid then view = m.top.settings.libraryView
         if m.top.settings.gridColumns <> invalid then columns = m.top.settings.gridColumns
     end if
-    if view = "list" and showsBooks()
+    m.isList = view = "list"
+    if m.isList
         m.grid.itemComponentName = "BookRow"
         m.grid.numColumns = 1
         m.grid.numRows = 7
@@ -87,7 +89,10 @@ sub onMarksRefreshed(event as object)
         node = m.content.getChild(i)
         if node.id <> ""
             mark = m.marks[node.id]
-            if node.hasField("bookIds") then mark = books.seriesProgress(node.bookIds, m.marks)
+            if node.hasField("bookIds")
+                mark = books.seriesProgress(node.bookIds, m.marks)
+                if m.isList then node.shortDescriptionLine2 = books.finishedText(node.bookIds, m.marks)
+            end if
             far = 0.0
             done = false
             if mark <> invalid
@@ -136,9 +141,14 @@ function tileFor(entry as object, baseUrl as string) as object
     if m.kind = "series"
         node = books.groupNode(m.kind, entry, baseUrl)
         books.applySeriesMark(node, entry, m.marks)
+        if m.isList then books.listRow(node, m.kind, entry, m.marks)
         return node
     end if
-    if m.kind <> "books" and m.kind <> "collection" then return books.groupNode(m.kind, entry, baseUrl)
+    if m.kind <> "books" and m.kind <> "collection"
+        node = books.groupNode(m.kind, entry, baseUrl)
+        if m.isList then books.listRow(node, m.kind, entry, m.marks)
+        return node
+    end if
     node = books.itemNode(entry, baseUrl, m.marks)
     seriesName = m.top.params.seriesName
     if seriesName <> invalid

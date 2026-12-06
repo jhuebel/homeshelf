@@ -1,7 +1,7 @@
 ' One book in the list view: cover, title, author, series and narrator, how long it is, and a
 ' progress line along the bottom (or a tick when it is finished).
 sub init()
-    for each id in ["back", "bar", "cover", "title", "author", "meta", "duration", "trackBack", "trackFill", "check"]
+    for each id in ["back", "bar", "initials", "cover", "title", "author", "meta", "duration", "trackBack", "trackFill", "check"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
@@ -12,6 +12,9 @@ sub onContent()
     content = m.top.itemContent
     if content = invalid then return
     m.cover.uri = content.hdPosterUrl
+    ' an author without a photo shows their initials
+    m.initials.visible = content.hasField("initials")
+    if m.initials.visible then m.initials.text = content.initials
     m.title.text = content.title
     m.author.text = content.description
     m.meta.text = content.shortDescriptionLine2

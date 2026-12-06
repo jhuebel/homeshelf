@@ -217,6 +217,47 @@ namespace books
         return marks
     end function
 
+    ' "1 book", "17 books".
+    function countText(count as integer) as string
+        if count = 1 then return "1 " + tr("book")
+        return count.toStr() + " " + tr("books")
+    end function
+
+    ' "3 finished" for a series with some finished books, otherwise nothing.
+    function finishedText(bookIds as object, marks as dynamic) as string
+        if marks = invalid then return ""
+        done = 0
+        for each id in bookIds
+            if marks[id] <> invalid and marks[id].f then done = done + 1
+        end for
+        if done = 0 then return ""
+        return done.toStr() + " " + tr("finished")
+    end function
+
+    ' A series, author or collection as a row of the list view: its name, how many books, and
+    ' for a series how many are finished, for a collection its description.
+    sub listRow(node as object, kind as string, entry as object, marks as dynamic)
+        node.title = entry.name
+        node.description = ""
+        node.shortDescriptionLine2 = ""
+        if kind = "authors"
+            if entry.numBooks <> invalid then node.description = books.countText(entry.numBooks)
+        else if entry.books <> invalid
+            node.description = books.countText(entry.books.count())
+            if kind = "series"
+                ids = []
+                for each book in entry.books
+                    ids.push(book.id)
+                end for
+                node.shortDescriptionLine2 = books.finishedText(ids, marks)
+            else if entry.description <> invalid
+                text = books.plainText(entry.description)
+                if text.len() > 140 then text = text.left(139) + "..."
+                node.shortDescriptionLine2 = text.Replace(Chr(10), " ")
+            end if
+        end if
+    end sub
+
     ' Series tiles remember their books and how far through them the user is.
     sub applySeriesMark(node as object, entry as object, marks as dynamic)
         ids = []

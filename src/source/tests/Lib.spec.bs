@@ -491,6 +491,22 @@ namespace tests
             m.assertEqual(names.join(","), "Series 1,Series 2,series 9,Series 10")
         end function
 
+        @it("describes a series, author or collection as a list row")
+        function _()
+            marks = { "a": { "p": 1.0, "f": true }, "b": { "p": 0.2, "f": false } }
+            m.assertEqual(books.countText(1), "1 book")
+            m.assertEqual(books.countText(17), "17 books")
+            m.assertEqual(books.finishedText(["a", "b", "c"], marks), "1 finished")
+            m.assertEqual(books.finishedText(["b", "c"], marks), "")
+            node = CreateObject("roSGNode", "ContentNode")
+            books.listRow(node, "series", { "name": "Amelia Peabody", "books": [{ "id": "a" }, { "id": "b" }] }, marks)
+            m.assertEqual(node.title, "Amelia Peabody")
+            m.assertEqual(node.description, "2 books")
+            m.assertEqual(node.shortDescriptionLine2, "1 finished")
+            books.listRow(node, "authors", { "name": "Elizabeth Peters", "numBooks": 1 }, marks)
+            m.assertEqual(node.description, "1 book")
+        end function
+
         @it("measures how far through a series someone is")
         function _()
             marks = { "a": { "p": 1.0, "f": true }, "b": { "p": 0.5, "f": false } }

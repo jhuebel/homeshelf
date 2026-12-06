@@ -8,6 +8,7 @@
     <Rectangle id="back" width="1700" height="112" color="0x181824FF" />
     <Rectangle id="bar" width="8" height="112" color="0xFFD54FFF" visible="false" />
     <Rectangle id="holder" translation="[32,8]" width="72" height="96" color="0x40404CFF" />
+    <Label id="initials" translation="[32,8]" width="72" height="96" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xB0B0C0FF" visible="false" />
     <Poster id="cover" translation="[32,8]" width="72" height="96" loadDisplayMode="scaleToFit" />
     <Label id="title" translation="[132,4]" width="1170" height="42" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
     <Label id="author" translation="[132,46]" width="1170" height="30" font="font:SmallSystemFont" color="0xC8C8D0FF" />
