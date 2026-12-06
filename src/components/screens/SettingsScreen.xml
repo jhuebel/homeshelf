@@ -5,6 +5,11 @@
     <!-- the signed-in user's settings and name, set before the screen is shown -->
     <field id="settings" type="assocarray" onChange="onSettings" />
     <field id="username" type="string" onChange="onUsername" />
+    <!-- the user's picture number and whether they have a PIN, for the Picture and PIN rows -->
+    <field id="avatar" type="integer" value="1" onChange="onAccount" />
+    <field id="hasPin" type="boolean" onChange="onAccount" />
+    <!-- "avatar", "setpin" or "removepin" when one of those rows is chosen -->
+    <field id="action" type="string" alwaysNotify="true" />
     <!-- { key, value } after the user changes a setting -->
     <field id="changed" type="assocarray" alwaysNotify="true" />
     <field id="closed" type="boolean" alwaysNotify="true" />

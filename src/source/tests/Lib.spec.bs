@@ -5,6 +5,7 @@ import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Pin.bs"
 import "pkg:/source/lib/AppInfo.bs"
 import "pkg:/source/lib/Prefs.bs"
+import "pkg:/source/lib/SidebarMenu.bs"
 
 namespace tests
 
@@ -516,6 +517,61 @@ namespace tests
             m.assertInvalid(books.seriesProgress(["x", "y"], marks))
             done = books.seriesProgress(["a"], marks)
             m.assertTrue(done.f)
+        end function
+
+    end class
+
+
+    @suite("Sidebar menu")
+    class MenuTests extends rooibos.BaseTestSuite
+
+        @describe("sections")
+
+        @it("has no Library section for a single library")
+        function _()
+            result = menu.sections([{ "id": "l1", "name": "Books" }], "l1", "home", "Alex")
+            m.assertEqual(result.count(), 2)
+            m.assertEqual(result[0].title, "Browse")
+            m.assertEqual(result[1].title, "Alex")
+        end function
+
+        @it("shows the current library, marked as changeable, when there are several")
+        function _()
+            libraries = [{ "id": "l1", "name": "Audiobooks" }, { "id": "l2", "name": "Kids" }]
+            result = menu.sections(libraries, "l2", "series", "Alex")
+            m.assertEqual(result.count(), 3)
+            m.assertEqual(result[0].title, "Library")
+            m.assertEqual(result[0].entries.count(), 1)
+            m.assertEqual(result[0].entries[0].title, "Kids")
+            m.assertEqual(result[0].entries[0].action, "pickLibrary")
+            m.assertTrue(result[0].entries[0].chevron)
+        end function
+
+        @it("marks the browse entry in use")
+        function _()
+            result = menu.sections([{ "id": "l1", "name": "Books" }], "l1", "series", "Alex")
+            marked = []
+            for each entry in result[0].entries
+                if entry.current then marked.push(entry.action)
+            end for
+            m.assertEqual(marked.join(","), "series")
+        end function
+
+        @it("keeps the user section short: stats, settings, switch user, sign out")
+        function _()
+            result = menu.sections([{ "id": "l1", "name": "Books" }], "l1", "home", "Alex")
+            actions = []
+            for each entry in result[1].entries
+                actions.push(entry.action)
+            end for
+            m.assertEqual(actions.join(","), "stats,settings,switch,signout")
+        end function
+
+        @it("still lists the user when libraries have not loaded")
+        function _()
+            result = menu.sections(invalid, "", "home", "Alex")
+            m.assertEqual(result.count(), 1)
+            m.assertEqual(result[0].title, "Alex")
         end function
 
     end class

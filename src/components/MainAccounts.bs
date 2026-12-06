@@ -90,8 +90,6 @@ sub runAccountAction(action as string)
         screen.cancellable = true
         setUpUsers(screen)
         updateMini()
-    else if action = "add"
-        addUser()
     else if action = "avatar"
         chooseAvatar()
     else if action = "setpin"
@@ -110,18 +108,6 @@ sub runAccountAction(action as string)
             signOutNow("")
         end if
     end if
-end sub
-
-' Signing in replaces the current account, so playback is stopped (and saved) first.
-sub addUser()
-    m.player.callFunc("stopBook", invalid)
-    screen = pushScreen("SignInScreen")
-    screen.api = m.api
-    screen.cancellable = true
-    screen.prefill = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
-    screen.observeField("signedIn", "onSignedIn")
-    screen.setFocus(true)
-    updateMini()
 end sub
 
 sub onUserPicked(event as object)
@@ -253,6 +239,7 @@ sub onPinChanged(event as object)
         return
     end if
     m.account = response.data
+    refreshSettingsScreen()
     if response.data.hasPin
         showNotice(tr("Your PIN is set."))
     else

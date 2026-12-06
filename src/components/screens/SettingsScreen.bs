@@ -2,6 +2,7 @@
 ' OK is pressed, and changes are saved straight away.
 import "pkg:/source/lib/Request.bs"
 import "pkg:/source/lib/Prefs.bs"
+import "pkg:/source/lib/Accounts.bs"
 
 sub init()
     m.top.findNode("heading").text = tr("Settings")
@@ -28,6 +29,10 @@ sub onSettings()
     render()
 end sub
 
+sub onAccount()
+    render()
+end sub
+
 sub onUsername()
     m.username = m.top.username
     m.top.findNode("userSection").text = UCase(tr("For") + " " + m.username)
@@ -49,6 +54,23 @@ sub render()
     row.description = m.values.gridColumns.toStr()
     if isGrid then row.shortDescriptionLine1 = tr("OK to change") else row.shortDescriptionLine1 = tr("Only for the grid view")
 
+    row = root.createChild("ContentNode")
+    row.addFields({ "layout": "avatar", "columns": 0, "dimmed": false, "avatarUri": accounts.avatarUri(m.top.avatar) })
+    row.title = tr("Picture")
+    row.description = tr("Change")
+    row.shortDescriptionLine1 = tr("OK to change")
+
+    row = root.createChild("ContentNode")
+    row.addFields({ "layout": "", "columns": 0, "dimmed": false })
+    row.title = tr("PIN")
+    if m.top.hasPin
+        row.description = tr("On")
+        row.shortDescriptionLine1 = tr("OK to change or remove")
+    else
+        row.description = tr("Off")
+        row.shortDescriptionLine1 = tr("OK to set a PIN")
+    end if
+
     focused = m.list.itemFocused
     m.list.content = root
     if focused > 0 then m.list.jumpToItem = focused
@@ -62,6 +84,30 @@ sub onSelected()
         columns = m.values.gridColumns + 1
         if columns > 6 then columns = 4
         change("gridColumns", columns)
+    else if index = 2
+        m.top.action = "avatar"
+    else if index = 3
+        if m.top.hasPin then askPinChoice() else m.top.action = "setpin"
+    end if
+end sub
+
+' With a PIN already set: change it or remove it.
+sub askPinChoice()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("PIN")
+    dialog.buttons = [tr("Change PIN"), tr("Remove PIN"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onPinChoice")
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onPinChoice(event as object)
+    dialog = event.getRoSGNode()
+    choice = dialog.buttonSelected
+    dialog.close = true
+    if choice = 0
+        m.top.action = "setpin"
+    else if choice = 1
+        m.top.action = "removepin"
     end if
 end sub
 

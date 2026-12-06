@@ -39,10 +39,19 @@ sub onSections()
             label.height = 54
             label.vertAlign = "center"
             label.translation = [50, y]
-            ' open on the current view rather than the current library
-            if current and (start < 0 or entry.action <> "library") then start = m.entries.count()
+            ' open on the current view rather than on the library row
+            if current and start < 0 and entry.action <> "library" and entry.action <> "pickLibrary" then start = m.entries.count()
             m.entries.push(entry)
-            m.rows.push({ label: label, y: y, current: current })
+            arrow = invalid
+            ' an arrow marks a row that opens a list of choices
+            if entry.doesExist("chevron") and entry.chevron
+                arrow = m.labels.createChild("Poster")
+                arrow.uri = "pkg:/images/chevron_down.png"
+                arrow.width = 34
+                arrow.height = 34
+                arrow.translation = [440, y + 10]
+            end if
+            m.rows.push({ label: label, y: y, current: current, arrow: arrow })
             y = y + 54
         end for
         y = y + 16
@@ -57,12 +66,14 @@ sub paint()
     for i = 0 to m.rows.count() - 1
         row = m.rows[i]
         if i = m.index
-            row.label.color = "0x101014FF"
+            colour = "0x101014FF"
         else if row.current
-            row.label.color = "0xFFD54FFF"
+            colour = "0xFFD54FFF"
         else
-            row.label.color = "0xE8E8F0FF"
+            colour = "0xE8E8F0FF"
         end if
+        row.label.color = colour
+        if row.arrow <> invalid then row.arrow.blendColor = colour
     end for
     top = m.rows[m.index].y
     m.highlight.translation = [30, top]
