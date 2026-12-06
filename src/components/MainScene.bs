@@ -1,4 +1,5 @@
 import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
 
 sub init()
     m.screens = m.top.findNode("screens")
@@ -6,6 +7,8 @@ sub init()
     m.retryMenu = m.top.findNode("retryMenu")
     m.retryMenu.observeField("itemSelected", "onRetryMenu")
     m.api = CreateObject("roSGNode", "ApiTask")
+    m.player = m.top.findNode("player")
+    m.player.api = m.api
     m.saved = invalid
     m.top.setFocus(true)
     restoreSession()
@@ -15,16 +18,7 @@ end sub
 sub restoreSession()
     clearScreens()
     m.message.text = tr("Connecting...")
-    send("restore", {}, "onRestored")
-end sub
-
-sub send(op as string, params as object, callback as string)
-    request = CreateObject("roSGNode", "Node")
-    request.addFields({ "op": op, "params": params })
-    request.addField("response", "assocarray", false)
-    request.observeField("response", callback)
-    m.pending = request
-    m.api.request = request
+    sendRequest(m.api, "restore", {}, "onRestored")
 end sub
 
 sub onRestored(event as object)
@@ -85,8 +79,26 @@ sub showHome(account as object)
     screen = m.screens.createChild("HomeScreen")
     screen.api = m.api
     screen.observeField("signedOut", "onSignedOut")
+    screen.observeField("playItem", "onPlayItem")
+    m.home = screen
     screen.account = account
     screen.setFocus(true)
+end sub
+
+sub onPlayItem(event as object)
+    m.home.visible = false
+    screen = m.screens.createChild("NowPlayingScreen")
+    screen.player = m.player
+    screen.observeField("closed", "onPlayerClosed")
+    screen.setFocus(true)
+    m.player.callFunc("start", event.getData())
+end sub
+
+sub onPlayerClosed(event as object)
+    m.screens.removeChild(event.getRoSGNode())
+    m.home.visible = true
+    m.home.setFocus(true)
+    m.home.callFunc("reload", invalid)
 end sub
 
 sub onSignedOut()

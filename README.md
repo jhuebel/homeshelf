@@ -1,6 +1,6 @@
 # ABSRock
 
-Audiobookshelf audiobook player for Roku. Currently at milestone 1: sign-in.
+Audiobookshelf audiobook player for Roku. Currently at milestone 2: core player.
 Needs Audiobookshelf 2.26.0 or newer.
 
 ## Build and run
@@ -11,6 +11,15 @@ Needs Node.js, and `.env` filled in (see below). Run `npm install` once.
 - `python3 tools/abs.py log` / `screenshot` - debug console / picture of the screen.
 
 A deployed development build is pre-filled with the server addresses and user name, never the password.
+
+## Player controls
+| Button | Action |
+|---|---|
+| OK / Play | pause, resume |
+| Left, Instant replay / Right | back 10 s / forward 30 s |
+| Rewind / Fast forward | previous / next chapter |
+| Down | chapter list |
+| Back | stop and return to the book list |
 
 ## Device tests (milestone 0, in `spike/`)
 Results are in `docs/device-findings.md`.

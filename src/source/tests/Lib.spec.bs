@@ -1,5 +1,6 @@
 import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
+import "pkg:/source/lib/Playback.bs"
 
 namespace tests
 
@@ -32,6 +33,62 @@ namespace tests
             m.assertTrue(urls.versionAtLeast("2.38.0", "2.26.0"))
             m.assertTrue(urls.versionAtLeast("2.26.0", "2.26.0"))
             m.assertFalse(urls.versionAtLeast("2.9.9", "2.26.0"))
+        end function
+
+    end class
+
+    @suite("Playback")
+    class PlaybackTests extends rooibos.BaseTestSuite
+
+        private tracks = [{ "index": 1, "startOffset": 0, "duration": 100 }, { "index": 2, "startOffset": 100, "duration": 50 }]
+        private chapters = [{ "start": 0, "end": 60 }, { "start": 60, "end": 120 }, { "start": 120, "end": 150 }]
+
+        @describe("files")
+
+        @it("finds the file and offset for a book time")
+        function _()
+            m.assertEqual(Int(playback.locate(m.tracks, 0).index), 0)
+            m.assertEqual(Int(playback.locate(m.tracks, 100).index), 1)
+            m.assertEqual(Int(playback.locate(m.tracks, 130).offset), 30)
+        end function
+
+        @it("stays inside the book")
+        function _()
+            m.assertEqual(Int(playback.locate(m.tracks, -5).offset), 0)
+            m.assertEqual(Int(playback.locate(m.tracks, 999).index), 1)
+            m.assertEqual(Int(playback.locate(m.tracks, 999).offset), 49)
+        end function
+
+        @describe("chapters")
+
+        @it("finds the current and next chapter")
+        function _()
+            m.assertEqual(Int(playback.chapterIndex(m.chapters, 61)), 1)
+            m.assertEqual(Int(playback.chapterIndex([], 61)), -1)
+            m.assertEqual(Int(playback.nextChapterStart(m.chapters, 10)), 60)
+            m.assertEqual(Int(playback.nextChapterStart(m.chapters, 130)), -1)
+        end function
+
+        @it("goes to this chapter's start, or the previous one if already there")
+        function _()
+            m.assertEqual(Int(playback.previousChapterStart(m.chapters, 90)), 60)
+            m.assertEqual(Int(playback.previousChapterStart(m.chapters, 61)), 0)
+            m.assertEqual(Int(playback.previousChapterStart(m.chapters, 1)), 0)
+        end function
+
+        @describe("text and addresses")
+
+        @it("formats times")
+        function _()
+            m.assertEqual(playback.formatTime(5), "0:05")
+            m.assertEqual(playback.formatTime(3725.9), "1:02:05")
+            m.assertEqual(playback.formatTime(-3), "0:00")
+        end function
+
+        @it("builds media addresses")
+        function _()
+            m.assertEqual(playback.mediaUrl("https://h", "s1", { "index": 2, "contentUrl": "/api/items/a/file/1" }), "https://h/public/session/s1/track/2")
+            m.assertEqual(playback.mediaUrl("https://h", "s1", { "index": 1, "contentUrl": "/hls/s1/output.m3u8" }), "https://h/hls/s1/output.m3u8")
         end function
 
     end class

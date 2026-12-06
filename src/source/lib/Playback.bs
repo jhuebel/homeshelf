@@ -1,0 +1,74 @@
+' Pure arithmetic for books: whole-book time, files (tracks) and chapters.
+namespace playback
+
+    ' Which track holds a whole-book time, and where inside it.
+    function locate(tracks as object, time as float) as object
+        if time < 0 then time = 0
+        index = 0
+        for i = 0 to tracks.count() - 1
+            if tracks[i].startOffset <= time then index = i
+        end for
+        offset = time - tracks[index].startOffset
+        ' stay just inside the file so the player has something to play
+        limit = tracks[index].duration - 1
+        if limit < 0 then limit = 0
+        if offset > limit then offset = limit
+        return { "index": index, "offset": offset }
+    end function
+
+    function chapterIndex(chapters as object, time as float) as integer
+        found = -1
+        for i = 0 to chapters.count() - 1
+            if chapters[i].start <= time + 0.5 then found = i
+        end for
+        return found
+    end function
+
+    ' Start of the next chapter, or -1 in the last one.
+    function nextChapterStart(chapters as object, time as float) as float
+        i = playback.chapterIndex(chapters, time) + 1
+        if i >= chapters.count() then return -1
+        return chapters[i].start
+    end function
+
+    ' More than 3 s into a chapter goes to its start, otherwise to the one before.
+    function previousChapterStart(chapters as object, time as float) as float
+        i = playback.chapterIndex(chapters, time)
+        if i < 0 then return 0
+        if time - chapters[i].start > 3 or i = 0 then return chapters[i].start
+        return chapters[i - 1].start
+    end function
+
+    function formatTime(seconds as float) as string
+        total = Int(seconds)
+        if total < 0 then total = 0
+        hours = total \ 3600
+        minutes = (total mod 3600) \ 60
+        secs = total mod 60
+        text = playback.twoDigits(secs)
+        if hours > 0 then return hours.toStr() + ":" + playback.twoDigits(minutes) + ":" + text
+        return minutes.toStr() + ":" + text
+    end function
+
+    function twoDigits(value as integer) as string
+        if value < 10 then return "0" + value.toStr()
+        return value.toStr()
+    end function
+
+    function streamFormat(mimeType as string) as string
+        mime = LCase(mimeType)
+        if Instr(1, mime, "mpegurl") > 0 then return "hls"
+        if mime = "audio/mpeg" then return "mp3"
+        if mime = "audio/flac" then return "flac"
+        return "mp4"
+    end function
+
+    function mediaUrl(baseUrl as string, sessionId as string, track as object) as string
+        ' transcodes carry their own playlist address; original files use the public session route
+        if track.contentUrl <> invalid and Instr(1, track.contentUrl, ".m3u8") > 0
+            return baseUrl + track.contentUrl
+        end if
+        return baseUrl + "/public/session/" + sessionId + "/track/" + track.index.toStr()
+    end function
+
+end namespace

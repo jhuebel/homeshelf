@@ -31,7 +31,15 @@ One device and two books; treat as observations, not guarantees.
 - Writing a field on a node that is held in another node's `node` field re-notifies observers of the
   holder. `ApiTask` therefore skips requests that already have a reply (it looped without this).
 
+## Focus and key handling (confirmed in the app log)
+- `setFocus(true)` on a parent does not take focus back from its focused child. Keep a separate
+  focusable node and focus that.
+- The OK press that selects a list item can also reach the screen's `onKeyEvent`. If the handler has
+  already hidden the list, ignore that OK or it acts twice (here it paused right after a seek).
+- Pausing just after a seek could leave `Video` stuck buffering (observed once, cause inferred).
+
 ## Still to test
+- Token refresh after more than an hour of playback, and recovery after a server restart mid-book.
 - Speed across a file change.
 - Plain HTTP (`ABS_HTTP_URL` was blank; deferred to milestone 1).
 - Cause of intermittent "No route to host" between the dev computer and the Roku.

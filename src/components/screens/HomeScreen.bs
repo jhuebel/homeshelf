@@ -1,14 +1,16 @@
-' Placeholder until the library screens exist: shows who is signed in and proves the API works.
+' Simple book list until the library screens exist: in-progress books first, then the
+' first book library, then sign out.
 import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
 
 sub init()
     m.menu = m.top.findNode("menu")
-    content = CreateObject("roSGNode", "ContentNode")
-    content.createChild("ContentNode").title = tr("Refresh")
-    content.createChild("ContentNode").title = tr("Sign out")
-    m.menu.content = content
+    m.status = m.top.findNode("status")
     m.menu.observeField("itemSelected", "onSelect")
     m.top.observeField("focusedChild", "onFocus")
+    m.ids = []
+    m.started = []
+    m.books = []
 end sub
 
 sub onFocus()
@@ -21,42 +23,87 @@ sub onAccount()
     where = tr("remote address")
     if account.isLocal then where = tr("home network address")
     m.top.findNode("server").text = account.serverUrl + "  (" + where + ")"
-    loadLibraries()
+    reload(invalid)
 end sub
 
-sub loadLibraries()
-    m.top.findNode("libraries").text = tr("Loading libraries...")
-    send("get", { "path": "/api/libraries" }, "onLibraries")
+sub reload(unused as dynamic)
+    m.status.text = tr("Loading books...")
+    render()
+    sendRequest(m.top.api, "get", { "path": "/api/me/items-in-progress?limit=5" }, "onStarted")
+    sendRequest(m.top.api, "get", { "path": "/api/libraries" }, "onLibraries")
 end sub
 
-sub send(op as string, params as object, callback as string)
-    request = CreateObject("roSGNode", "Node")
-    request.addFields({ "op": op, "params": params })
-    request.addField("response", "assocarray", false)
-    request.observeField("response", callback)
-    m.pending = request
-    m.top.api.request = request
+sub onStarted(event as object)
+    response = event.getData()
+    if not response.ok then return
+    m.started = booksFrom(response.data.libraryItems, tr("Continue") + ": ")
+    render()
 end sub
 
 sub onLibraries(event as object)
     response = event.getData()
-    label = m.top.findNode("libraries")
     if not response.ok
-        label.text = messages.forError(response.error)
+        m.status.text = messages.forError(response.error)
         return
     end if
-    lines = [tr("Libraries:")]
     for each library in response.data.libraries
-        lines.push("   " + library.name)
+        if library.mediaType = "book"
+            path = "/api/libraries/" + library.id + "/items?limit=100&page=0&minified=1&sort=media.metadata.title"
+            sendRequest(m.top.api, "get", { "path": path }, "onItems")
+            return
+        end if
     end for
-    label.text = lines.join(Chr(10))
+    m.status.text = tr("No book library is available to this user.")
+end sub
+
+sub onItems(event as object)
+    response = event.getData()
+    if not response.ok
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    m.books = booksFrom(response.data.results, "")
+    m.status.text = ""
+    render()
+end sub
+
+function booksFrom(items as dynamic, prefix as string) as object
+    books = []
+    if items = invalid then return books
+    for each item in items
+        ' podcasts are not supported yet
+        if item.mediaType <> "podcast" and item.media <> invalid and item.media.metadata <> invalid
+            title = item.media.metadata.title
+            if title = invalid then title = "?"
+            author = item.media.metadata.authorName
+            if author <> invalid and author <> "" then title = title + "  -  " + author
+            books.push({ id: item.id, title: prefix + title })
+        end if
+    end for
+    return books
+end function
+
+sub render()
+    focused = m.menu.itemFocused
+    content = CreateObject("roSGNode", "ContentNode")
+    m.ids = []
+    for each list in [m.started, m.books]
+        for each book in list
+            content.createChild("ContentNode").title = book.title
+            m.ids.push(book.id)
+        end for
+    end for
+    content.createChild("ContentNode").title = tr("Sign out")
+    m.menu.content = content
+    if focused > 0 and focused <= m.ids.count() then m.menu.jumpToItem = focused
 end sub
 
 sub onSelect()
-    if m.menu.itemSelected = 0
-        loadLibraries()
+    index = m.menu.itemSelected
+    if index < m.ids.count()
+        m.top.playItem = m.ids[index]
     else
-        send("signOut", {}, "onSignedOut")
+        sendRequest(m.top.api, "signOut", {}, "onSignedOut")
     end if
 end sub
 

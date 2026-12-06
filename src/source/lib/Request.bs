@@ -1,0 +1,9 @@
+' Send an operation to ApiTask; callback is the name of a sub in the calling component.
+function sendRequest(api as object, op as string, params as object, callback as string) as object
+    request = CreateObject("roSGNode", "Node")
+    request.addFields({ "op": op, "params": params })
+    request.addField("response", "assocarray", false)
+    if callback <> "" then request.observeField("response", callback)
+    api.request = request
+    return request
+end function

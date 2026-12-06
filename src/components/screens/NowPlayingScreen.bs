@@ -1,0 +1,138 @@
+import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Messages.bs"
+
+sub init()
+    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "chapterPanel", "chapterList"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapter list    Back: stop")
+    m.top.findNode("chapterHeading").text = tr("Chapters")
+    m.chapterList.observeField("itemSelected", "onChapterSelected")
+    m.chapters = []
+    m.keys = m.top.findNode("keys")
+    m.sincePick = invalid
+    m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.keys.setFocus(true)
+end sub
+
+sub onPlayer()
+    m.top.player.observeField("book", "onBook")
+    m.top.player.observeField("status", "onStatus")
+end sub
+
+sub onBook()
+    book = m.top.player.book
+    m.title.text = book.title
+    m.author.text = book.author
+    m.cover.uri = book.coverUrl
+    m.chapters = book.chapters
+    content = CreateObject("roSGNode", "ContentNode")
+    for each chapter in m.chapters
+        content.createChild("ContentNode").title = chapter.title + "   " + playback.formatTime(chapter.start)
+    end for
+    m.chapterList.content = content
+end sub
+
+sub onStatus()
+    status = m.top.player.status
+    index = playback.chapterIndex(m.chapters, status.time)
+    ' some books have chapters that stop early; past the last one, show the whole book
+    if index >= 0 and status.time > m.chapters[index]["end"] + 1 then index = -1
+    first = 0
+    last = status.duration
+    m.chapter.text = ""
+    if index >= 0
+        chapter = m.chapters[index]
+        first = chapter.start
+        last = chapter["end"]
+        m.chapter.text = chapter.title + "   (" + (index + 1).toStr() + " / " + m.chapters.count().toStr() + ")"
+    end if
+    fraction = 0
+    if last > first then fraction = (status.time - first) / (last - first)
+    if fraction < 0 then fraction = 0
+    if fraction > 1 then fraction = 1
+    m.bar.width = Int(1000 * fraction)
+    m.elapsed.text = playback.formatTime(status.time - first)
+    m.remaining.text = "-" + playback.formatTime(last - status.time)
+    m.total.text = tr("Book") + ": " + playback.formatTime(status.time) + " / " + playback.formatTime(status.duration)
+
+    if status.state = "loading"
+        m.state.text = tr("Loading...")
+    else if status.state = "paused"
+        m.state.text = tr("Paused")
+    else if status.state = "finished"
+        m.state.text = tr("Finished")
+    else if status.state = "error"
+        if status.error = "playback"
+            m.state.text = tr("This book couldn't be played.")
+        else
+            m.state.text = messages.forError(status.error)
+        end if
+    else
+        m.state.text = ""
+    end if
+end sub
+
+sub showChapters()
+    if m.chapters.count() = 0 then return
+    m.chapterPanel.visible = true
+    index = playback.chapterIndex(m.chapters, m.top.player.status.time)
+    if index >= 0 then m.chapterList.jumpToItem = index
+    m.chapterList.setFocus(true)
+end sub
+
+sub hideChapters()
+    m.chapterPanel.visible = false
+    m.keys.setFocus(true)
+end sub
+
+sub onChapterSelected()
+    ' the same OK press can still reach onKeyEvent; remember it so it is not taken as pause
+    m.sincePick = CreateObject("roTimespan")
+    print "[ui] chapter "; m.chapterList.itemSelected + 1
+    m.top.player.callFunc("seekTo", m.chapters[m.chapterList.itemSelected].start)
+    hideChapters()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    print "[ui] key "; key
+    if key = "OK" and m.sincePick <> invalid
+        if m.sincePick.TotalMilliseconds() < 400
+            print "[ui] ignored OK left over from the chapter list"
+            return true
+        end if
+    end if
+    if m.chapterPanel.visible
+        if key = "back" or key = "left" then hideChapters()
+        return true
+    end if
+    player = m.top.player
+    if key = "OK" or key = "play"
+        player.callFunc("togglePause", invalid)
+    else if key = "left" or key = "replay"
+        player.callFunc("skip", -10)
+    else if key = "right"
+        player.callFunc("skip", 30)
+    else if key = "fastforward"
+        target = playback.nextChapterStart(m.chapters, player.status.time)
+        if target >= 0 then player.callFunc("seekTo", target)
+    else if key = "rewind"
+        player.callFunc("seekTo", playback.previousChapterStart(m.chapters, player.status.time))
+    else if key = "down"
+        showChapters()
+    else if key = "back"
+        player.unobserveField("book")
+        player.unobserveField("status")
+        player.callFunc("stopBook", invalid)
+        m.top.closed = true
+    else
+        return false
+    end if
+    return true
+end function

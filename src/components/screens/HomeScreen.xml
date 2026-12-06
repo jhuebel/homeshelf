@@ -3,12 +3,14 @@
   <interface>
     <field id="api" type="node" />
     <field id="account" type="assocarray" onChange="onAccount" />
+    <field id="playItem" type="string" alwaysNotify="true" />
     <field id="signedOut" type="boolean" alwaysNotify="true" />
+    <function name="reload" />
   </interface>
   <children>
-    <Label id="heading" translation="[160,100]" font="font:LargeBoldSystemFont" />
-    <Label id="server" translation="[160,180]" width="1600" font="font:SmallSystemFont" />
-    <Label id="libraries" translation="[160,300]" width="1600" wrap="true" maxLines="10" />
-    <LabelList id="menu" translation="[160,820]" itemSize="[500,64]" />
+    <Label id="heading" translation="[160,80]" font="font:LargeBoldSystemFont" />
+    <Label id="server" translation="[160,160]" width="1600" font="font:SmallSystemFont" />
+    <Label id="status" translation="[160,210]" width="1600" />
+    <LabelList id="menu" translation="[160,280]" itemSize="[1600,60]" numRows="11" />
   </children>
 </component>

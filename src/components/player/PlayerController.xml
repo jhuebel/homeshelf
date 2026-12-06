@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="PlayerController" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <!-- set once per book: title, author, coverUrl, chapters -->
+    <field id="book" type="assocarray" />
+    <!-- updated every second: state, time, duration, error -->
+    <field id="status" type="assocarray" />
+    <function name="start" />
+    <function name="togglePause" />
+    <function name="skip" />
+    <function name="seekTo" />
+    <function name="stopBook" />
+  </interface>
+  <children>
+    <Timer id="tick" duration="1" repeat="true" />
+  </children>
+</component>

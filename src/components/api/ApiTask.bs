@@ -36,6 +36,7 @@ function handle(op as string, params as object) as object
     if op = "signIn" then return signIn(params)
     if op = "signOut" then return signOut()
     if op = "get" then return authorized("GET", params.path, "")
+    if op = "post" then return authorized("POST", params.path, FormatJson(params.body))
     return failure("badRequest")
 end function
 
@@ -182,8 +183,18 @@ function authorized(method as string, path as string, body as string, retried = 
         m.baseUrl = server.data
         return authorized(method, path, body, true)
     end if
+    ' a failed POST is not repeated, but find a working address for the next one
+    if res.status <= 0 and method <> "GET"
+        server = chooseServer(m.account.localUrl, m.account.remoteUrl)
+        if server.ok then m.baseUrl = server.data
+    end if
     if res.status < 200 or res.status >= 300 then return failure(errorFor(res.status))
-    return success(ParseJson(res.body))
+    data = invalid
+    first = res.body.left(1)
+    if first = "{" or first = "[" then data = ParseJson(res.body)
+    result = success(data)
+    result["baseUrl"] = m.baseUrl
+    return result
 end function
 
 function errorFor(status as integer) as string

@@ -1,0 +1,322 @@
+' Owns the Video node and the server playback session. Times here are whole-book seconds.
+' While a load or seek is settling the player can report position 0, so until it catches
+' up we show the target and send nothing to the server.
+import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Request.bs"
+
+sub init()
+    m.tick = m.top.findNode("tick")
+    m.tick.observeField("fire", "onTick")
+    m.video = invalid
+    m.session = invalid
+    m.generation = 0
+    m.syncEvery = 15
+    resetBook()
+end sub
+
+sub resetBook()
+    m.itemId = ""
+    m.state = "idle"
+    m.error = ""
+    m.time = 0
+    m.duration = 0
+    m.settled = false
+    m.wantPaused = false
+    m.listened = 0
+    m.sinceSync = 0
+    m.retries = 0
+    m.stalled = 0
+    m.reloaded = false
+    m.transcode = false
+end sub
+
+' ---- interface
+
+sub start(itemId as string)
+    stopBook(invalid)
+    m.itemId = itemId
+    m.state = "loading"
+    publish()
+    openSession(-1)
+end sub
+
+sub togglePause(unused as dynamic)
+    if m.video = invalid then return
+    if m.state = "paused"
+        m.wantPaused = false
+        m.video.control = "resume"
+    else if m.state = "playing"
+        m.wantPaused = true
+        m.video.control = "pause"
+    end if
+end sub
+
+sub skip(seconds as float)
+    ' m.time is the pending target during a seek, so repeated presses add up
+    seekTo(m.time + seconds)
+end sub
+
+sub seekTo(time as float)
+    if m.session = invalid or m.video = invalid then return
+    if time < 0 then time = 0
+    if time > m.duration - 1 then time = m.duration - 1
+    ' a jump always resumes: pausing or resuming while a seek is loading can stall the player
+    m.wantPaused = false
+    place = playback.locate(m.session.tracks, time)
+    if place.index = m.trackIndex and m.state <> "error"
+        expect(time)
+        m.state = "loading"
+        m.video.seek = place.offset
+        publish()
+    else
+        load(time)
+    end if
+end sub
+
+sub stopBook(unused as dynamic)
+    closeSession()
+    removeVideo()
+    m.tick.control = "stop"
+    m.generation = m.generation + 1
+    m.session = invalid
+    resetBook()
+    publish()
+end sub
+
+' ---- server session
+
+' resumeAt of -1 means use the position saved on the server
+sub openSession(resumeAt as float)
+    m.generation = m.generation + 1
+    info = CreateObject("roDeviceInfo")
+    ' keys are quoted: unquoted keys are lowercased and the server ignores them
+    body = {
+        "deviceInfo": { "deviceId": info.GetChannelClientId(), "clientName": "ABSRock", "clientVersion": "0.1.0" },
+        "mediaPlayer": "roku",
+        "forceTranscode": m.transcode,
+        "supportedMimeTypes": ["audio/mpeg", "audio/mp4", "audio/aac", "audio/flac"]
+    }
+    params = { "path": "/api/items/" + m.itemId + "/play", "body": body, "generation": m.generation, "resumeAt": resumeAt }
+    sendRequest(m.top.api, "post", params, "onSession")
+end sub
+
+sub onSession(event as object)
+    request = event.getRoSGNode()
+    response = event.getData()
+    data = response.data
+    if request.params.generation <> m.generation
+        ' the user moved on before the server answered
+        if response.ok then sendRequest(m.top.api, "post", { "path": "/api/session/" + data.id + "/close", "body": {} }, "")
+        return
+    end if
+    if not response.ok or data = invalid or data.audioTracks = invalid or data.audioTracks.count() = 0
+        fail(response.error)
+        return
+    end if
+
+    chapters = data.chapters
+    if chapters = invalid then chapters = []
+    m.session = { id: data.id, baseUrl: response.baseUrl, tracks: data.audioTracks }
+    m.duration = data.duration
+    m.top.book = {
+        "title": textOr(data.displayTitle, ""),
+        "author": textOr(data.displayAuthor, ""),
+        "coverUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=600&format=jpeg",
+        "chapters": chapters
+    }
+
+    resumeAt = request.params.resumeAt
+    if resumeAt < 0
+        resumeAt = data.currentTime
+        if resumeAt >= m.duration - 5 then resumeAt = 0
+    end if
+    m.tick.control = "start"
+    load(resumeAt)
+end sub
+
+function textOr(value as dynamic, fallback as string) as string
+    if value = invalid then return fallback
+    return value
+end function
+
+sub sync()
+    if m.session = invalid or not m.settled then return
+    amount = m.listened
+    m.listened = 0
+    m.sinceSync = 0
+    body = { "currentTime": m.time, "timeListened": amount, "duration": m.duration }
+    params = { "path": "/api/session/" + m.session.id + "/sync", "body": body, "generation": m.generation, "amount": amount }
+    sendRequest(m.top.api, "post", params, "onSynced")
+end sub
+
+sub onSynced(event as object)
+    request = event.getRoSGNode()
+    response = event.getData()
+    if response.ok or request.params.generation <> m.generation then return
+    m.listened = m.listened + request.params.amount
+    ' the server forgot the session (for example it restarted): open a new one where we are
+    if response.error = "http404" then restartSession()
+end sub
+
+sub closeSession()
+    if m.session = invalid then return
+    body = {}
+    if m.settled then body = { "currentTime": m.time, "timeListened": m.listened, "duration": m.duration }
+    sendRequest(m.top.api, "post", { "path": "/api/session/" + m.session.id + "/close", "body": body }, "")
+    m.listened = 0
+end sub
+
+sub restartSession()
+    resumeAt = m.time
+    paused = m.wantPaused
+    removeVideo()
+    m.session = invalid
+    m.settled = false
+    m.state = "loading"
+    m.wantPaused = paused
+    publish()
+    openSession(resumeAt)
+end sub
+
+' ---- player
+
+sub removeVideo()
+    if m.video = invalid then return
+    m.video.unobserveField("state")
+    m.video.control = "stop"
+    m.top.removeChild(m.video)
+    m.video = invalid
+end sub
+
+sub expect(time as float)
+    m.time = time
+    m.settled = false
+    m.waited = 0
+end sub
+
+' Create a fresh player for the file that holds this time.
+sub load(time as float)
+    removeVideo()
+    place = playback.locate(m.session.tracks, time)
+    m.trackIndex = place.index
+    track = m.session.tracks[place.index]
+    expect(track.startOffset + place.offset)
+
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = playback.mediaUrl(m.session.baseUrl, m.session.id, track)
+    content.streamFormat = playback.streamFormat(textOr(track.mimeType, ""))
+    if place.offset >= 1 then content.playStart = Int(place.offset)
+
+    ' Video rather than Audio because only Video can change playback speed. Kept off screen.
+    m.video = m.top.createChild("Video")
+    m.video.translation = [-100, -100]
+    m.video.width = 16
+    m.video.height = 16
+    m.video.enableUI = false
+    m.video.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.video.initClientCertificates()
+    m.video.content = content
+    m.video.observeField("state", "onVideoState")
+    m.state = "loading"
+    m.stalled = 0
+    m.video.control = "play"
+    publish()
+end sub
+
+sub onVideoState()
+    state = m.video.state
+    print "[player] "; state; " file "; m.trackIndex + 1; "/"; m.session.tracks.count(); " at "; Int(m.time)
+    if state = "playing"
+        m.state = "playing"
+        if m.wantPaused then m.video.control = "pause"
+    else if state = "paused"
+        m.state = "paused"
+        sync()
+    else if state = "buffering"
+        m.state = "loading"
+    else if state = "finished"
+        onFileFinished()
+        return
+    else if state = "error"
+        print "[player] error "; m.video.errorCode
+        recover()
+        return
+    end if
+    publish()
+end sub
+
+sub onFileFinished()
+    if m.trackIndex < m.session.tracks.count() - 1
+        load(m.session.tracks[m.trackIndex + 1].startOffset)
+        return
+    end if
+    m.time = m.duration
+    m.settled = true
+    closeSession()
+    removeVideo()
+    m.tick.control = "stop"
+    m.session = invalid
+    m.state = "finished"
+    publish()
+end sub
+
+' First retry with a new session, then ask the server to transcode, then give up.
+sub recover()
+    m.retries = m.retries + 1
+    if m.retries > 2
+        fail("playback")
+        return
+    end if
+    if m.retries = 2 then m.transcode = true
+    closeSession()
+    restartSession()
+end sub
+
+sub fail(code as string)
+    removeVideo()
+    m.tick.control = "stop"
+    m.state = "error"
+    m.error = code
+    publish()
+end sub
+
+sub onTick()
+    if m.video = invalid then return
+    if m.video.state <> "playing" and m.video.state <> "paused"
+        ' safety net: a load that never finishes gets a fresh player, then a fresh session
+        m.stalled = m.stalled + 1
+        if m.stalled >= 20
+            print "[player] stalled at "; Int(m.time)
+            m.stalled = 0
+            if m.reloaded
+                recover()
+            else
+                m.reloaded = true
+                load(m.time)
+            end if
+        end if
+        return
+    end if
+    m.stalled = 0
+    reported = m.session.tracks[m.trackIndex].startOffset + m.video.position
+    if not m.settled
+        m.waited = m.waited + 1
+        ' accept once near the target, or give up waiting after 15 s
+        if Abs(reported - m.time) <= 10 or m.waited > 15 then m.settled = true
+    end if
+    if m.settled
+        m.time = reported
+        if m.video.state = "playing"
+            m.retries = 0
+            m.reloaded = false
+            m.listened = m.listened + 1
+            m.sinceSync = m.sinceSync + 1
+            if m.sinceSync >= m.syncEvery then sync()
+        end if
+    end if
+    publish()
+end sub
+
+sub publish()
+    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error }
+end sub
