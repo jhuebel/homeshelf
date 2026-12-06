@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Clock" extends="Group">
+  <children>
+    <Label id="time" width="160" height="40" horizAlign="right" vertAlign="center" font="font:SmallSystemFont" color="0xB8B8C4FF" />
+    <Timer id="tick" duration="15" repeat="true" control="start" />
+  </children>
+</component>

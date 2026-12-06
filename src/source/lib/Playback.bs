@@ -1,6 +1,27 @@
 ' Pure arithmetic for books: whole-book time, files (tracks) and chapters.
 namespace playback
 
+    ' Short facts about a file for the player: its codec, bit rate and channel layout, such as
+    ' ["AAC", "63 kbps", "Stereo"]. Anything the server did not report is left out.
+    function badges(track as dynamic) as object
+        result = []
+        if track = invalid then return result
+        if track.codec <> invalid and track.codec <> "" then result.push(UCase(track.codec))
+        if track.bitRate <> invalid and track.bitRate > 0 then result.push(Int(track.bitRate / 1000 + 0.5).toStr() + " kbps")
+        layout = ""
+        if track.channelLayout <> invalid then layout = track.channelLayout
+        if layout = "stereo" then
+            result.push(tr("Stereo"))
+        else if layout = "mono" then
+            result.push(tr("Mono"))
+        else if layout <> "" then
+            result.push(layout)
+        else if track.channels <> invalid and track.channels > 0 then
+            result.push(track.channels.toStr() + " " + tr("channels"))
+        end if
+        return result
+    end function
+
     ' Which track holds a whole-book time, and where inside it.
     function locate(tracks as object, time as float) as object
         if time < 0 then time = 0

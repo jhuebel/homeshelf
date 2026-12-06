@@ -7,12 +7,13 @@ import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 
 sub init()
-    for each id in ["wash", "cover", "title", "author", "series", "chapter", "bar", "track", "knob", "elapsed", "remaining", "total", "state", "panel", "panelHeading", "panelNote", "panelList", "keys"]
+    for each id in ["wash", "cover", "title", "author", "series", "badges", "chapter", "bar", "track", "knob", "elapsed", "remaining", "total", "state", "panel", "panelHeading", "panelNote", "panelList", "keys"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
     m.panelList.observeField("itemSelected", "onPanelSelected")
+    m.badgeText = ""
     m.chapters = []
     m.items = []
     m.mode = ""
@@ -108,9 +109,38 @@ sub onBook()
     m.chapters = book.chapters
 end sub
 
+' Codec, bit rate and channels as small pills under the author and series.
+sub showBadges(text as string)
+    if text = m.badgeText then return
+    m.badgeText = text
+    m.badges.removeChildrenIndex(m.badges.getChildCount(), 0)
+    if text = "" then return
+    x = 0
+    for each item in text.split("|")
+        label = CreateObject("roSGNode", "Label")
+        label.font = "font:SmallestSystemFont"
+        label.color = "0xE8E8F0FF"
+        label.text = item
+        width = Int(label.boundingRect().width) + 28
+        pill = m.badges.createChild("Rectangle")
+        pill.translation = [x, 0]
+        pill.width = width
+        pill.height = 34
+        pill.color = "0xFFFFFF22"
+        label.translation = [x, 0]
+        label.width = width
+        label.height = 34
+        label.horizAlign = "center"
+        label.vertAlign = "center"
+        m.badges.appendChild(label)
+        x = x + width + 12
+    end for
+end sub
+
 sub onStatus()
     status = m.top.player.status
     if status.state = "idle" then return
+    if status.badges <> invalid then showBadges(status.badges)
     index = playback.chapterIndex(m.chapters, status.time)
     ' some books have chapters that stop early; past the last one, show the whole book
     if index >= 0 and status.time > m.chapters[index]["end"] + 1 then index = -1
