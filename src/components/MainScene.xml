@@ -2,6 +2,10 @@
 <component name="MainScene" extends="Scene">
   <interface>
     <field id="exitRequested" type="boolean" />
+    <!-- a book Roku asked the app to open, as { itemId } -->
+    <field id="deepLink" type="assocarray" onChange="onDeepLink" alwaysNotify="true" />
+    <!-- set when Roku is running low on memory -->
+    <field id="lowMemory" type="boolean" onChange="onLowMemory" alwaysNotify="true" />
   </interface>
   <script type="text/brighterscript" uri="pkg:/components/MainAccounts.bs" />
   <script type="text/brighterscript" uri="pkg:/components/MainSidebar.bs" />

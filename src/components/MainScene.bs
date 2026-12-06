@@ -52,6 +52,34 @@ sub init()
     m.top.signalBeacon("AppLaunchComplete")
 end sub
 
+' ---- opening a book Roku asked for
+
+' Roku (a voice request, search, or a link) asked for a book. Open it once someone is signed in.
+sub onDeepLink()
+    link = m.top.deepLink
+    if link = invalid or link.itemId = invalid then return
+    m.pendingLink = link.itemId
+    openPendingLink()
+end sub
+
+sub openPendingLink()
+    if m.pendingLink = invalid or m.account = invalid or m.home = invalid then return
+    id = m.pendingLink
+    m.pendingLink = invalid
+    popToHome()
+    navigate({ "screen": "detail", "itemId": id })
+end sub
+
+' ---- low memory
+
+' Roku is running low: give back what is not needed right now. The screensaver's pictures are the
+' largest thing the app holds that can be let go.
+sub onLowMemory()
+    print "[memory] releasing the screensaver pictures"
+    if m.afterglow.visible then onAfterglowWake()
+    m.afterglow.callFunc("release")
+end sub
+
 ' ---- the screensaver
 
 sub onDeviceSettings(event as object)
@@ -208,6 +236,8 @@ sub showHome(account as object)
     screen.setFocus(true)
     ' the clock (and mini player) follow the screen on top, which has just changed
     updateMini()
+    ' a book asked for before anyone was signed in
+    openPendingLink()
 end sub
 
 ' ---- screen stack: the newest screen is on top, the ones below are hidden, not destroyed

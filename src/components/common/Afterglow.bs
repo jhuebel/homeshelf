@@ -8,7 +8,7 @@ import "pkg:/source/lib/Palette.bs"
 import "pkg:/source/lib/ClockText.bs"
 
 sub init()
-    for each id in ["blob1", "blob2", "blob3", "blob4", "book", "cover", "icon", "title", "chapter", "left", "keys", "move1", "move2", "move3", "move4", "fadeIn", "fadeOut", "second"]
+    for each id in ["blob1", "blob2", "blob3", "blob4", "vignette", "book", "cover", "icon", "title", "chapter", "left", "keys", "move1", "move2", "move3", "move4", "fadeIn", "fadeOut", "second"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
@@ -29,7 +29,24 @@ sub onFocus()
     if m.top.hasFocus() then m.keys.setFocus(true)
 end sub
 
+' The big pictures are loaded only while the screensaver shows, so they do not use memory
+' the rest of the time.
+sub load()
+    m.blob1.uri = "pkg:/images/afterglow_blob_700.png"
+    m.blob2.uri = "pkg:/images/afterglow_blob_600.png"
+    m.blob3.uri = "pkg:/images/afterglow_blob_800.png"
+    m.blob4.uri = "pkg:/images/afterglow_blob_560.png"
+    m.vignette.uri = "pkg:/images/afterglow_vignette.png"
+end sub
+
+sub release()
+    for each poster in [m.blob1, m.blob2, m.blob3, m.blob4, m.vignette]
+        poster.uri = ""
+    end for
+end sub
+
 sub begin()
+    load()
     m.tick = 0
     m.book.opacity = 0
     m.blobs = [m.blob1, m.blob2, m.blob3, m.blob4]
@@ -45,6 +62,7 @@ end sub
 
 sub finish()
     m.second.control = "stop"
+    release()
     for each animation in [m.move1, m.move2, m.move3, m.move4, m.fadeIn, m.fadeOut]
         animation.control = "stop"
     end for

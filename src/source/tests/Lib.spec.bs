@@ -9,6 +9,7 @@ import "pkg:/source/lib/SidebarMenu.bs"
 import "pkg:/source/lib/Palette.bs"
 import "pkg:/source/lib/Afterglow.bs"
 import "pkg:/source/lib/ClockText.bs"
+import "pkg:/source/lib/DeepLink.bs"
 
 namespace tests
 
@@ -681,6 +682,25 @@ namespace tests
             m.assertEqual(palette.hex(255, 128, 0), "0xFF8000FF")
             bright = palette.describe(255, 0, 0)
             m.assertTrue(bright.red <= 170)
+        end function
+
+    end class
+
+
+    @suite("Deep links")
+    class DeepLinkTests extends rooibos.BaseTestSuite
+
+        @describe("itemIdOf")
+
+        @it("picks out a book id and ignores anything else")
+        function _()
+            m.assertEqual(deeplink.itemIdOf({ "contentId": "42eb67a1-2bef-4d2c-b4ef-b7ecc97b9d5c", "mediaType": "audiobook" }), "42eb67a1-2bef-4d2c-b4ef-b7ecc97b9d5c")
+            m.assertEqual(deeplink.itemIdOf({ "contentId": "  abc-123  " }), "abc-123")
+            m.assertEqual(deeplink.itemIdOf({}), "")
+            m.assertEqual(deeplink.itemIdOf(invalid), "")
+            m.assertEqual(deeplink.itemIdOf({ "contentId": "" }), "")
+            m.assertEqual(deeplink.itemIdOf({ "contentId": 42 }), "")
+            m.assertEqual(deeplink.itemIdOf({ "contentId": "../../etc?x=1" }), "")
         end function
 
     end class
