@@ -66,7 +66,8 @@ sub drawPreview(layout as string, columns as integer)
 end sub
 
 sub onFocusChange()
-    focused = m.top.focusPercent > 0.5
+    ' the row is only lit while its own list has the focus (the screen has two lists)
+    focused = m.top.focusPercent > 0.5 and m.top.itemHasFocus
     m.bar.visible = focused
     if focused then m.back.color = "0x20202EFF" else m.back.color = "0x181824FF"
 end sub

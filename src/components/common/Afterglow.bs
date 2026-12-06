@@ -1,0 +1,102 @@
+' The screensaver: a very blurry lava lamp in colours from the book's cover, with the book fading
+' in and out. The glow roams the whole screen and fades to true black at the edges, and leaves
+' the middle dark for part of the time, so an OLED screen has a lot of pixels switched off. Any
+' button brings the app back.
+import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Palette.bs"
+
+sub init()
+    for each id in ["blob1", "blob2", "blob3", "blob4", "book", "cover", "title", "chapter", "left", "keys", "move1", "move2", "move3", "move4", "fadeIn", "fadeOut", "second"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.cover.initClientCertificates()
+    ' where the book appears, one place after another, while the screen is dark around it
+    m.places = [[300, 300], [760, 560], [420, 200], [820, 300], [360, 600]]
+    m.place = 0
+    m.tick = 0
+    m.second.observeField("fire", "onSecond")
+    m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.keys.setFocus(true)
+end sub
+
+sub begin()
+    m.tick = 0
+    m.book.opacity = 0
+    m.blobs = [m.blob1, m.blob2, m.blob3, m.blob4]
+    colours = palette.forScreensaver([])
+    applyColours(colours)
+    for each animation in [m.move1, m.move2, m.move3, m.move4]
+        animation.control = "start"
+    end for
+    refresh()
+    onSecond()
+    m.second.control = "start"
+end sub
+
+sub finish()
+    m.second.control = "stop"
+    for each animation in [m.move1, m.move2, m.move3, m.move4, m.fadeIn, m.fadeOut]
+        animation.control = "stop"
+    end for
+end sub
+
+sub onColors()
+    colours = palette.forScreensaver(m.top.colors)
+    applyColours(colours)
+end sub
+
+' Each blob takes one of the colours in turn.
+sub applyColours(colours as object)
+    if m.blobs = invalid then m.blobs = [m.blob1, m.blob2, m.blob3, m.blob4]
+    for i = 0 to m.blobs.count() - 1
+        m.blobs[i].blendColor = colours[i mod colours.count()]
+    end for
+end sub
+
+' The book's cover and name, which only change when another book starts.
+sub refresh()
+    player = m.top.player
+    if player = invalid then return
+    book = player.book
+    if book = invalid or book.title = invalid then return
+    m.cover.uri = book.coverUrl
+    m.title.text = book.title
+end sub
+
+' Once a second: keep the chapter and time left up to date, and run the cycle of the book
+' appearing, staying a while, fading out, and moving while nothing is lit.
+sub onSecond()
+    player = m.top.player
+    if player <> invalid and player.status <> invalid and player.status.duration <> invalid
+        status = player.status
+        book = player.book
+        chapterText = ""
+        if book <> invalid and book.chapters <> invalid
+            index = playback.chapterIndex(book.chapters, status.time)
+            if index >= 0 then chapterText = book.chapters[index].title
+        end if
+        m.chapter.text = chapterText
+        m.left.text = books.durationText(status.duration - status.time) + " " + tr("left")
+    end if
+    phase = m.tick mod 60
+    if phase = 0
+        position = m.places[m.place mod m.places.count()]
+        m.place = m.place + 1
+        m.book.translation = position
+        m.fadeIn.control = "start"
+    else if phase = 28
+        m.fadeOut.control = "start"
+    end if
+    m.tick = m.tick + 1
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press then m.top.wake = true
+    ' the button that wakes the screen does nothing else
+    return true
+end function

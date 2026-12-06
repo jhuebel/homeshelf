@@ -21,5 +21,7 @@
     <Timer id="exitTimer" duration="1" />
     <Label id="message" translation="[160,440]" width="1600" horizAlign="center" wrap="true" maxLines="3" />
     <LabelList id="retryMenu" translation="[710,620]" itemSize="[500,64]" visible="false" />
+    <Timer id="idleTimer" duration="10" repeat="true" control="start" />
+    <Afterglow id="afterglow" visible="false" />
   </children>
 </component>

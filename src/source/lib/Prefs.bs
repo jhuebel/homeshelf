@@ -28,3 +28,44 @@ namespace prefs
     end function
 
 end namespace
+
+' Settings that belong to the Roku and are shared by everyone who uses it.
+namespace device
+
+    ' How long without a button press before the screensaver may start, in minutes. 0 is off.
+    function defaults() as object
+        return { "screensaverMinutes": 5 }
+    end function
+
+    function choices() as object
+        return [0, 1, 5, 15, 30]
+    end function
+
+    function isValid(key as string, value as dynamic) as boolean
+        kind = type(value)
+        if kind <> "Integer" and kind <> "roInt" and kind <> "roInteger" then return false
+        if key <> "screensaverMinutes" then return false
+        for each choice in device.choices()
+            if choice = value then return true
+        end for
+        return false
+    end function
+
+    ' Stored settings with a default for anything missing or not understood.
+    function of(stored as dynamic) as object
+        result = device.defaults()
+        if stored = invalid then return result
+        for each key in result
+            if stored[key] <> invalid and device.isValid(key, stored[key]) then result[key] = stored[key]
+        end for
+        return result
+    end function
+
+    ' "Off", "1 minute", "5 minutes".
+    function minutesText(minutes as integer) as string
+        if minutes = 0 then return tr("Off")
+        if minutes = 1 then return "1 " + tr("minute")
+        return minutes.toStr() + " " + tr("minutes")
+    end function
+
+end namespace

@@ -6,6 +6,8 @@ import "pkg:/source/lib/Pin.bs"
 import "pkg:/source/lib/AppInfo.bs"
 import "pkg:/source/lib/Prefs.bs"
 import "pkg:/source/lib/SidebarMenu.bs"
+import "pkg:/source/lib/Palette.bs"
+import "pkg:/source/lib/Afterglow.bs"
 
 namespace tests
 
@@ -582,6 +584,91 @@ namespace tests
             result = menu.sections(invalid, "", "home", "Alex")
             m.assertEqual(result.count(), 1)
             m.assertEqual(result[0].title, "Alex")
+        end function
+
+    end class
+
+
+    @suite("Screensaver")
+    class ScreensaverTests extends rooibos.BaseTestSuite
+
+        @describe("device settings")
+
+        @it("defaults the delay to five minutes and keeps only valid choices")
+        function _()
+            m.assertEqual(device.of(invalid).screensaverMinutes, 5)
+            m.assertEqual(device.of({ "screensaverMinutes": 15 }).screensaverMinutes, 15)
+            m.assertEqual(device.of({ "screensaverMinutes": 0 }).screensaverMinutes, 0)
+            m.assertEqual(device.of({ "screensaverMinutes": 7 }).screensaverMinutes, 5)
+            m.assertEqual(device.of({ "screensaverMinutes": "5" }).screensaverMinutes, 5)
+        end function
+
+        @it("says the delay in words")
+        function _()
+            m.assertEqual(device.minutesText(0), "Off")
+            m.assertEqual(device.minutesText(1), "1 minute")
+            m.assertEqual(device.minutesText(15), "15 minutes")
+        end function
+
+        @describe("when it starts")
+
+        @it("starts only while a book plays, after the delay, with no dialog open")
+        function _()
+            m.assertTrue(afterglow.shouldStart(301, 5, "playing", false))
+            m.assertFalse(afterglow.shouldStart(299, 5, "playing", false))
+            m.assertFalse(afterglow.shouldStart(900, 5, "paused", false))
+            m.assertFalse(afterglow.shouldStart(900, 5, "playing", true))
+            m.assertFalse(afterglow.shouldStart(9000, 0, "playing", false))
+        end function
+
+        @describe("palette")
+
+        @it("picks different vivid colours from a picture and ignores dull ones")
+        function _()
+            ' a 4x4 picture: the left half blue, the right half red, the bottom row grey
+            pixels = []
+            for y = 0 to 3
+                for x = 0 to 3
+                    if y = 3
+                        colour = [120, 120, 120]
+                    else if x < 2
+                        colour = [20, 80, 200]
+                    else
+                        colour = [200, 40, 30]
+                    end if
+                    pixels.push(colour[0])
+                    pixels.push(colour[1])
+                    pixels.push(colour[2])
+                    pixels.push(255)
+                end for
+            end for
+            picked = palette.pick(pixels, 4, 4)
+            m.assertEqual(picked.count(), 2)
+            m.assertTrue(picked[0] <> picked[1])
+            m.assertEqual(picked[0].left(2), "0x")
+            m.assertEqual(picked[0].len(), 10)
+        end function
+
+        @it("returns nothing for a grey picture and falls back to warm colours")
+        function _()
+            pixels = []
+            for i = 0 to 15
+                pixels.push(100)
+                pixels.push(100)
+                pixels.push(100)
+                pixels.push(255)
+            end for
+            m.assertEqual(palette.pick(pixels, 4, 4).count(), 0)
+            m.assertEqual(palette.forScreensaver([]).count(), 3)
+            m.assertEqual(palette.forScreensaver(["0x112233FF"])[0], "0x112233FF")
+            m.assertEqual(palette.forScreensaver(["0x112233FF"]).count(), 3)
+        end function
+
+        @it("keeps colours dim and formats them as hex")
+        function _()
+            m.assertEqual(palette.hex(255, 128, 0), "0xFF8000FF")
+            bright = palette.describe(255, 0, 0)
+            m.assertTrue(bright.red <= 170)
         end function
 
     end class

@@ -10,6 +10,9 @@
     <field id="hasPin" type="boolean" onChange="onAccount" />
     <!-- "avatar", "setpin" or "removepin" when one of those rows is chosen -->
     <field id="action" type="string" alwaysNotify="true" />
+    <!-- the Roku-wide settings (screensaver delay), and { key, value } when one changes -->
+    <field id="device" type="assocarray" onChange="onDevice" />
+    <field id="deviceChanged" type="assocarray" alwaysNotify="true" />
     <!-- { key, value } after the user changes a setting -->
     <field id="changed" type="assocarray" alwaysNotify="true" />
     <field id="closed" type="boolean" alwaysNotify="true" />
@@ -30,5 +33,15 @@
       vertFocusAnimationStyle="floatingFocus"
       wrap="false"
       drawFocusFeedback="false" />
+    <Label id="rokuSection" translation="[926,744]" width="874" font="font:SmallBoldSystemFont" color="0x8A8AA6FF" />
+    <MarkupList
+      id="deviceList"
+      translation="[926,784]"
+      itemComponentName="SettingRow"
+      itemSize="[874,104]"
+      numRows="1"
+      wrap="false"
+      drawFocusFeedback="false" />
+    <Label id="rokuNote" translation="[926,906]" width="874" height="90" wrap="true" maxLines="3" font="font:SmallestSystemFont" color="0x6C6C80FF" />
   </children>
 </component>
