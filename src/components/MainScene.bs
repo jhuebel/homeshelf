@@ -139,6 +139,8 @@ sub showHome(account as object)
     screen.api = m.api
     screen.account = account
     screen.setFocus(true)
+    ' the clock (and mini player) follow the screen on top, which has just changed
+    updateMini()
 end sub
 
 ' ---- screen stack: the newest screen is on top, the ones below are hidden, not destroyed
