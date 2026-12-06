@@ -9,7 +9,7 @@ sub init()
         m[id] = m.top.findNode(id)
     end for
     m.top.findNode("heading").text = tr("Search")
-    m.status.text = tr("Type at least two letters.")
+    m.status.text = tr("Type at least three letters.")
     m.keyboard.textEditBox.voiceEnabled = true
     m.keyboard.observeField("text", "onText")
     m.pause.observeField("fire", "search")
@@ -54,9 +54,9 @@ sub search()
     query = m.keyboard.text.trim()
     if query = m.query then return
     m.query = query
-    if query.len() < 2
+    if query.len() < 3
         m.rows.content = invalid
-        m.status.text = tr("Type at least two letters.")
+        m.status.text = tr("Type at least three letters.")
         return
     end if
     m.status.text = tr("Searching...")
