@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="UsersScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" onChange="onApi" />
+    <!-- true when opened over another screen, so Back returns to it -->
+    <field id="cancellable" type="boolean" />
+    <field id="picked" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <field id="loaded" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+    <function name="refocus" />
+  </interface>
+  <children>
+    <Label id="heading" translation="[160,100]" font="font:LargeBoldSystemFont" />
+    <LabelList id="list" translation="[160,220]" itemSize="[1200,72]" numRows="9" />
+    <Label id="status" translation="[160,940]" width="1600" />
+  </children>
+</component>

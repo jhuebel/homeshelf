@@ -28,6 +28,9 @@ One device and two books; treat as observations, not guarantees.
 - BrightScript lowercases unquoted object keys. Quote every JSON key sent to the server.
 
 ## SceneGraph note
+- The same applies to `onChange` on any `node` field: it fires again when fields inside the referenced
+  node change. This caused an endless reload of the user list (and duplicate observers on the player).
+  Such handlers must act once.
 - Writing a field on a node that is held in another node's `node` field re-notifies observers of the
   holder. `ApiTask` therefore skips requests that already have a reply (it looped without this).
 

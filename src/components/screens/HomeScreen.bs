@@ -8,9 +8,9 @@ sub init()
     for each id in ["menuKeys", "menu", "status", "rows", "picker", "pickerList", "heading"]
         m[id] = m.top.findNode(id)
     end for
-    m.top.findNode("pickerHeading").text = tr("Libraries")
     m.rows.observeField("rowItemSelected", "onBookSelected")
-    m.pickerList.observeField("itemSelected", "onLibraryPicked")
+    m.pickerList.observeField("itemSelected", "onPicked")
+    m.pickerMode = ""
     m.top.observeField("focusedChild", "onFocus")
     m.libraries = []
     m.library = invalid
@@ -20,6 +20,7 @@ sub init()
     m.hasShelves = false
     m.userMoved = false
     m.keepId = ""
+    m.sincePick = invalid
     buildMenu()
 end sub
 
@@ -43,6 +44,7 @@ sub onAccount()
     where = tr("remote")
     if account.isLocal then where = tr("home network")
     m.top.findNode("server").text = account.username + "  -  " + where
+    m.top.hasPin = account.hasPin
     m.status.text = tr("Loading...")
     sendRequest(m.top.api, "get", { "path": "/api/libraries" }, "onLibraries")
 end sub
@@ -142,7 +144,7 @@ sub buildMenu()
         m.actions.push({ id: "search", title: tr("Search") })
         if m.libraries.count() > 1 then m.actions.push({ id: "libraries", title: tr("Library") })
     end if
-    m.actions.push({ id: "signout", title: tr("Sign out") })
+    m.actions.push({ id: "account", title: tr("Account") })
     m.menu.removeChildrenIndex(m.menu.getChildCount(), 0)
     ' space the entries by their own width (measured bold, the widest they get) so all fit
     x = 0
@@ -186,19 +188,50 @@ sub activate(action as string)
     else if action = "search"
         m.top.navigate = { "screen": "search", "libraryId": m.library.id }
     else if action = "libraries"
-        content = CreateObject("roSGNode", "ContentNode")
+        names = []
         for each library in m.libraries
-            content.createChild("ContentNode").title = library.name
+            names.push(library.name)
         end for
-        m.pickerList.content = content
-        m.picker.visible = true
-        m.pickerList.setFocus(true)
+        showPicker("libraries", tr("Libraries"), names)
     else
-        m.top.signedOut = true
+        m.accountItems = [{ id: "switch", title: tr("Switch user") }, { id: "add", title: tr("Add user") }]
+        if m.top.hasPin
+            m.accountItems.push({ id: "setpin", title: tr("Change PIN") })
+            m.accountItems.push({ id: "removepin", title: tr("Remove PIN") })
+        else
+            m.accountItems.push({ id: "setpin", title: tr("Set a PIN") })
+        end if
+        m.accountItems.push({ id: "signout", title: tr("Sign out") })
+        names = []
+        for each item in m.accountItems
+            names.push(item.title)
+        end for
+        showPicker("account", m.top.account.username, names)
     end if
 end sub
 
-sub onLibraryPicked()
+sub showPicker(mode as string, heading as string, names as object)
+    m.pickerMode = mode
+    m.top.findNode("pickerHeading").text = heading
+    content = CreateObject("roSGNode", "ContentNode")
+    for each name in names
+        content.createChild("ContentNode").title = name
+    end for
+    m.pickerList.content = content
+    m.picker.visible = true
+    m.pickerList.setFocus(true)
+end sub
+
+sub onPicked()
+    ' the same OK press can still reach onKeyEvent; do not let it reopen the menu
+    m.sincePick = CreateObject("roTimespan")
+    if m.pickerMode = "account"
+        action = m.accountItems[m.pickerList.itemSelected].id
+        m.picker.visible = false
+        focusCurrent()
+        m.top.accountAction = action
+        return
+    end if
     library = m.libraries[m.pickerList.itemSelected]
     m.picker.visible = false
     m.inMenu = false
@@ -210,6 +243,9 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if key = "OK" and m.sincePick <> invalid
+        if m.sincePick.TotalMilliseconds() < 400 then return true
+    end if
     if m.picker.visible
         if key = "back" or key = "left"
             m.picker.visible = false

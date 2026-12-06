@@ -1,0 +1,306 @@
+' MainScene's user switching and PIN prompts. The checks themselves happen in ApiTask;
+' these only ask and pass the answers on.
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+
+sub showUsers()
+    clearScreens()
+    screen = m.screens.createChild("UsersScreen")
+    screen.observeField("picked", "onUserPicked")
+    screen.api = m.api
+    screen.setFocus(true)
+end sub
+
+' At launch with a protected user: ask for the PIN once the list behind it is ready.
+sub onLockListLoaded()
+    if m.lockedId = invalid then return
+    id = m.lockedId
+    m.lockedId = invalid
+    startSwitch(id, true)
+end sub
+
+' Open a dialog and make sure the screen underneath gets focus back when it goes.
+sub openDialog(dialog as object)
+    dialog.observeField("wasClosed", "onDialogClosed")
+    m.top.dialog = dialog
+end sub
+
+sub onDialogClosed(event as object)
+    ' another dialog may already have replaced this one
+    current = m.top.dialog
+    if current <> invalid
+        if not current.isSameNode(event.getRoSGNode()) then return
+    end if
+    screen = topScreen()
+    if screen <> invalid and screen.subtype() = "UsersScreen" then screen.callFunc("refocus", invalid)
+end sub
+
+sub onAccountAction(event as object)
+    action = event.getData()
+    if action = "switch"
+        screen = pushScreen("UsersScreen")
+        screen.cancellable = true
+        screen.observeField("picked", "onUserPicked")
+        screen.api = m.api
+        screen.setFocus(true)
+        updateMini()
+    else if action = "add"
+        addUser()
+    else if action = "setpin"
+        m.currentPin = ""
+        if m.account.hasPin
+            askPin("current", tr("Enter your current PIN"))
+        else
+            askPin("new", tr("Choose a 4-digit PIN"))
+        end if
+    else if action = "removepin"
+        askPin("remove", tr("Enter your PIN to remove it"))
+    else if action = "signout"
+        if m.account.hasPin
+            askPin("signout", tr("Enter your PIN to sign out"))
+        else
+            signOutNow("")
+        end if
+    end if
+end sub
+
+' Signing in replaces the current account, so playback is stopped (and saved) first.
+sub addUser()
+    m.player.callFunc("stopBook", invalid)
+    screen = pushScreen("SignInScreen")
+    screen.api = m.api
+    screen.cancellable = true
+    screen.prefill = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
+    screen.observeField("signedIn", "onSignedIn")
+    screen.setFocus(true)
+    updateMini()
+end sub
+
+sub onUserPicked(event as object)
+    user = event.getData()
+    if user.doesExist("add")
+        screen = pushScreen("SignInScreen")
+        m.player.callFunc("stopBook", invalid)
+        screen.api = m.api
+        screen.cancellable = true
+        dev = ParseJson(ReadAsciiFile("pkg:/dev.json"))
+        if m.account <> invalid then dev = { "localUrl": m.account.localUrl, "remoteUrl": m.account.remoteUrl }
+        if dev <> invalid then screen.prefill = { "localUrl": dev.localUrl, "remoteUrl": dev.remoteUrl }
+        screen.observeField("signedIn", "onSignedIn")
+        screen.setFocus(true)
+    else if user.current = true
+        ' already unlocked: just go back
+        screen = topScreen()
+        screen.closed = true
+    else
+        startSwitch(user.id, user.hasPin)
+    end if
+end sub
+
+sub startSwitch(id as string, hasPin as boolean)
+    m.switchId = id
+    if hasPin
+        askPin("switch", tr("Enter PIN"), true)
+    else
+        switchTo("")
+    end if
+end sub
+
+sub switchTo(pin as string)
+    m.pin = pin
+    ' the current book is saved with the current user's sign-in before it changes
+    m.player.callFunc("stopBook", invalid)
+    sendRequest(m.api, "activate", { "id": m.switchId, "pin": pin }, "onActivated")
+end sub
+
+sub onActivated(event as object)
+    response = event.getData()
+    if response.ok
+        showHome(response.data)
+        if m.offerPin = true
+            m.offerPin = false
+            m.currentPin = ""
+            askPin("new", tr("Choose a new PIN, or Cancel for none"))
+        end if
+    else if response.error = "expired"
+        m.saved = response.data
+        screen = pushScreen("SignInScreen")
+        screen.api = m.api
+        screen.cancellable = true
+        screen.prefill = response.data
+        screen.notice = messages.forError("expired")
+        screen.observeField("signedIn", "onSignedIn")
+        screen.setFocus(true)
+    else
+        showNotice(messages.forError(response.error))
+    end if
+end sub
+
+' ---- PIN pad
+
+sub askPin(purpose as string, title as string, canReset = false as boolean)
+    m.pinPurpose = purpose
+    dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+    dialog.title = title
+    dialog.textEditBox.secureMode = true
+    buttons = [tr("OK"), tr("Cancel")]
+    if canReset then buttons = [tr("OK"), tr("Forgot PIN"), tr("Cancel")]
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onPinButton")
+    openDialog(dialog)
+end sub
+
+sub onPinButton(event as object)
+    dialog = event.getRoSGNode()
+    choice = dialog.buttons[dialog.buttonSelected]
+    pin = dialog.pin
+    dialog.close = true
+    if choice = tr("Forgot PIN")
+        askPassword()
+        return
+    end if
+    if choice <> tr("OK") then return
+
+    purpose = m.pinPurpose
+    if purpose = "switch"
+        m.pin = pin
+        ' check before stopping playback, so a wrong PIN changes nothing
+        sendRequest(m.api, "checkPin", { "id": m.switchId, "pin": pin }, "onSwitchPinChecked")
+    else if purpose = "current"
+        m.currentPin = pin
+        sendRequest(m.api, "checkPin", { "id": m.account.id, "pin": pin }, "onCurrentPinChecked")
+    else if purpose = "new"
+        if pin.len() <> 4
+            showNotice(messages.forError("pinFormat"))
+            return
+        end if
+        m.newPin = pin
+        askPin("confirm", tr("Enter the new PIN again"))
+    else if purpose = "confirm"
+        if pin <> m.newPin
+            showNotice(tr("The two PINs did not match. The PIN was not changed."))
+            return
+        end if
+        sendRequest(m.api, "setPin", { "pin": pin, "currentPin": m.currentPin }, "onPinChanged")
+    else if purpose = "remove"
+        sendRequest(m.api, "removePin", { "currentPin": pin }, "onPinChanged")
+    else if purpose = "signout"
+        m.pin = pin
+        sendRequest(m.api, "checkPin", { "id": m.account.id, "pin": pin }, "onSignOutPinChecked")
+    end if
+end sub
+
+sub onSwitchPinChecked(event as object)
+    response = event.getData()
+    if response.ok
+        switchTo(m.pin)
+    else
+        showNotice(pinProblem(response))
+    end if
+end sub
+
+sub onCurrentPinChecked(event as object)
+    response = event.getData()
+    if response.ok
+        askPin("new", tr("Choose a new 4-digit PIN"))
+    else
+        showNotice(pinProblem(response))
+    end if
+end sub
+
+sub onPinChanged(event as object)
+    response = event.getData()
+    if not response.ok
+        showNotice(pinProblem(response))
+        return
+    end if
+    m.account = response.data
+    if m.home <> invalid then m.home.hasPin = response.data.hasPin
+    if response.data.hasPin
+        showNotice(tr("Your PIN is set."))
+    else
+        showNotice(tr("Your PIN was removed."))
+    end if
+end sub
+
+sub onSignOutPinChecked(event as object)
+    response = event.getData()
+    if response.ok
+        signOutNow(m.pin)
+    else
+        showNotice(pinProblem(response))
+    end if
+end sub
+
+function pinProblem(response as object) as string
+    text = messages.forError(response.error)
+    if response.data <> invalid and response.data.wait <> invalid and response.data.wait > 0
+        text = text + " " + tr("Wait") + " " + response.data.wait.toStr() + " s."
+    end if
+    return text
+end function
+
+' ---- forgotten PIN: the account's server password removes it
+
+sub askPassword()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Audiobookshelf password for this user")
+    dialog.textEditBox.secureMode = true
+    dialog.textEditBox.maxTextLength = 200
+    dialog.buttons = [tr("OK"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onPasswordButton")
+    openDialog(dialog)
+end sub
+
+sub onPasswordButton(event as object)
+    dialog = event.getRoSGNode()
+    password = dialog.text
+    ok = dialog.buttonSelected = 0
+    dialog.close = true
+    if ok then sendRequest(m.api, "resetPin", { "id": m.switchId, "password": password }, "onPinReset")
+end sub
+
+sub onPinReset(event as object)
+    response = event.getData()
+    if not response.ok
+        showNotice(messages.forError(response.error))
+        return
+    end if
+    switchTo("")
+    m.offerPin = true
+end sub
+
+' ---- sign out
+
+sub signOutNow(pin as string)
+    ' save the position while still signed in
+    m.player.callFunc("stopBook", invalid)
+    sendRequest(m.api, "signOut", { "pin": pin }, "onSignedOut")
+end sub
+
+sub onSignedOut(event as object)
+    response = event.getData()
+    if not response.ok
+        showNotice(pinProblem(response))
+        return
+    end if
+    m.saved = invalid
+    m.account = invalid
+    if response.data.remaining > 0
+        showUsers()
+    else
+        showSignIn("")
+    end if
+end sub
+
+sub showNotice(text as string)
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.message = [text]
+    dialog.buttons = [tr("OK")]
+    dialog.observeField("buttonSelected", "onNoticeClosed")
+    openDialog(dialog)
+end sub
+
+sub onNoticeClosed(event as object)
+    event.getRoSGNode().close = true
+end sub

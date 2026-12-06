@@ -2,6 +2,7 @@ import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Pin.bs"
 
 namespace tests
 
@@ -75,6 +76,14 @@ namespace tests
             m.assertEqual(Int(playback.previousChapterStart(m.chapters, 90)), 60)
             m.assertEqual(Int(playback.previousChapterStart(m.chapters, 61)), 0)
             m.assertEqual(Int(playback.previousChapterStart(m.chapters, 1)), 0)
+        end function
+
+        @it("finds where the current chapter ends")
+        function _()
+            m.assertEqual(Int(playback.chapterEnd(m.chapters, 10, 150)), 60)
+            m.assertEqual(Int(playback.chapterEnd(m.chapters, 130, 200)), 150)
+            m.assertEqual(Int(playback.chapterEnd(m.chapters, 160, 200)), 200)
+            m.assertEqual(Int(playback.chapterEnd([], 10, 200)), 200)
         end function
 
         @describe("text and addresses")
@@ -155,6 +164,52 @@ namespace tests
         @it("tolerates missing metadata")
         function _()
             m.assertEqual(books.metadataText({ "id": "x" }, "title"), "")
+        end function
+
+    end class
+
+    @suite("PINs")
+    class PinTests extends rooibos.BaseTestSuite
+
+        @describe("pins")
+
+        @it("stores only a salted hash")
+        function _()
+            account = { "id": "a" }
+            pins.setOn(account, "1234")
+            m.assertTrue(pins.hasPin(account))
+            m.assertEqual(Instr(1, FormatJson(account), "1234" + Chr(34)), 0)
+            m.assertNotEqual(pins.hash("1234", "one"), pins.hash("1234", "two"))
+            m.assertTrue(pins.check(account, "1234", 100).ok)
+            m.assertFalse(pins.check(account, "9999", 100).ok)
+        end function
+
+        @it("accepts only four digits")
+        function _()
+            m.assertTrue(pins.isValid("0042"))
+            m.assertFalse(pins.isValid("42"))
+            m.assertFalse(pins.isValid("12a4"))
+        end function
+
+        @it("makes repeated wrong entries wait, even for the right PIN")
+        function _()
+            account = {}
+            pins.setOn(account, "1234")
+            pins.check(account, "0000", 100)
+            pins.check(account, "0000", 100)
+            m.assertEqual(Int(pins.check(account, "0000", 100).wait), 30)
+            m.assertEqual(pins.check(account, "1234", 110).error, "pinLocked")
+            m.assertTrue(pins.check(account, "1234", 130).ok)
+            m.assertEqual(account.pinFails, 0)
+        end function
+
+        @it("lets anyone in when no PIN is set, and can be removed")
+        function _()
+            account = {}
+            m.assertTrue(pins.check(account, "", 100).ok)
+            pins.setOn(account, "1234")
+            pins.clear(account)
+            m.assertFalse(pins.hasPin(account))
         end function
 
     end class

@@ -1,0 +1,66 @@
+' Optional per-user PIN. Only a salted hash is stored. This keeps household members out of
+' each other's books; four digits would not resist someone who extracted the storage.
+namespace pins
+
+    function newSalt() as string
+        return CreateObject("roDeviceInfo").GetRandomUUID()
+    end function
+
+    function hash(pin as string, salt as string) as string
+        digest = CreateObject("roEVPDigest")
+        digest.Setup("sha256")
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString(salt + ":" + pin)
+        return digest.Process(bytes)
+    end function
+
+    function isValid(pin as string) as boolean
+        return CreateObject("roRegex", "^[0-9]{4}$", "").IsMatch(pin)
+    end function
+
+    function hasPin(account as object) as boolean
+        return account.pinHash <> invalid and account.pinHash <> ""
+    end function
+
+    sub setOn(account as object, pin as string)
+        salt = pins.newSalt()
+        account["pinSalt"] = salt
+        account["pinHash"] = pins.hash(pin, salt)
+        account["pinFails"] = 0
+        account["pinLockUntil"] = 0
+    end sub
+
+    sub clear(account as object)
+        for each key in ["pinSalt", "pinHash", "pinFails", "pinLockUntil"]
+            account.delete(key)
+        end for
+    end sub
+
+    ' Seconds to wait after this many wrong entries in a row.
+    function delaySeconds(fails as integer) as integer
+        if fails < 3 then return 0
+        if fails = 3 then return 30
+        if fails = 4 then return 60
+        return 300
+    end function
+
+    ' Check a PIN against an account, recording failures on it. now is in seconds.
+    function check(account as object, pin as string, now as longinteger) as object
+        if not pins.hasPin(account) then return { "ok": true, "error": "", "wait": 0 }
+        waitUntil = 0
+        if account.pinLockUntil <> invalid then waitUntil = account.pinLockUntil
+        if now < waitUntil then return { "ok": false, "error": "pinLocked", "wait": waitUntil - now }
+        if pins.hash(pin, account.pinSalt) = account.pinHash
+            account["pinFails"] = 0
+            account["pinLockUntil"] = 0
+            return { "ok": true, "error": "", "wait": 0 }
+        end if
+        fails = 1
+        if account.pinFails <> invalid then fails = account.pinFails + 1
+        delay = pins.delaySeconds(fails)
+        account["pinFails"] = fails
+        account["pinLockUntil"] = now + delay
+        return { "ok": false, "error": "badPin", "wait": delay }
+    end function
+
+end namespace

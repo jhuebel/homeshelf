@@ -11,6 +11,8 @@
     <function name="skip" />
     <function name="seekTo" />
     <function name="stopBook" />
+    <function name="setSpeed" />
+    <function name="setSleep" />
   </interface>
   <children>
     <Timer id="tick" duration="1" repeat="true" />

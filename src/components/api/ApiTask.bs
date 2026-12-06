@@ -2,6 +2,7 @@
 ' requests can never refresh the rotating refresh token at once.
 import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
+import "pkg:/source/lib/Pin.bs"
 
 sub init()
     m.port = CreateObject("roMessagePort")
@@ -34,7 +35,14 @@ end function
 function handle(op as string, params as object) as object
     if op = "restore" then return restore()
     if op = "signIn" then return signIn(params)
-    if op = "signOut" then return signOut()
+    if op = "signOut" then return signOut(params)
+    if op = "listUsers" then return listUsers()
+    if op = "activate" then return activate(params.id, params.pin)
+    if op = "checkPin" then return checkPin(params.id, params.pin)
+    if op = "setPin" then return setPin(params)
+    if op = "removePin" then return removePin(params)
+    if op = "resetPin" then return resetPin(params)
+    if op = "delete" then return authorized("DELETE", params.path, "")
     if op = "setLibrary" then return setLibrary(params)
     if op = "get" then return authorized("GET", params.path, "")
     if op = "post" then return authorized("POST", params.path, FormatJson(params.body))
@@ -52,6 +60,10 @@ end function
 
 function accountSummary() as object
     return {
+        "id": m.account.id,
+        "hasPin": pins.hasPin(m.account),
+        "localUrl": m.account.localUrl,
+        "remoteUrl": m.account.remoteUrl,
         "username": m.account.username,
         "serverUrl": m.baseUrl,
         "isLocal": m.baseUrl = m.account.localUrl,
@@ -73,20 +85,131 @@ function setLibrary(params as object) as object
     return success(invalid)
 end function
 
+' What a sign-in form needs to be pre-filled for an account. No secrets.
+function savedDetails(account as object) as object
+    return { "id": account.id, "username": account.username, "localUrl": account.localUrl, "remoteUrl": account.remoteUrl }
+end function
+
+' At launch: resume the last user, unless they are PIN protected or nobody is chosen.
 function restore() as object
     data = accounts.load()
+    if data.accounts.count() = 0 then return failure("noAccount")
     account = accounts.find(data, data.lastId)
-    if account = invalid then return failure("noAccount")
-    m.account = account
-    saved = { "username": account.username, "localUrl": account.localUrl, "remoteUrl": account.remoteUrl }
-    if account.refreshToken = "" then return failure("expired", saved)
+    if account = invalid then return failure("chooseUser")
+    ' nothing of a protected user is loaded until activate() has checked the PIN
+    if pins.hasPin(account) then return failure("locked", { "id": account.id, "username": account.username })
+    return activate(account.id, "")
+end function
 
-    server = chooseServer(account.localUrl, account.remoteUrl)
-    if not server.ok then return failure(server.error, saved)
-    m.baseUrl = server.data
-    result = refresh()
-    if not result.ok then return failure(result.error, saved)
+function listUsers() as object
+    data = accounts.load()
+    users = []
+    for each account in data.accounts
+        user = savedDetails(account)
+        user["hasPin"] = pins.hasPin(account)
+        user["current"] = m.account <> invalid and m.account.id = account.id
+        users.push(user)
+    end for
+    return success(users)
+end function
+
+' Make a saved account the current one. On failure the previous account stays current.
+function activate(id as string, pin as string) as object
+    checked = checkPin(id, pin)
+    if not checked.ok then return checked
+    account = accounts.find(accounts.load(), id)
+    previous = { account: m.account, baseUrl: m.baseUrl, token: m.accessToken }
+    m.account = account
+    m.accessToken = ""
+
+    result = invalid
+    if account.refreshToken = ""
+        result = failure("expired")
+    else
+        server = chooseServer(account.localUrl, account.remoteUrl)
+        if not server.ok
+            result = server
+        else
+            m.baseUrl = server.data
+            result = refresh()
+        end if
+    end if
+    if result.ok then return success(accountSummary())
+
+    m.account = previous.account
+    m.baseUrl = previous.baseUrl
+    m.accessToken = previous.token
+    if previous.account <> invalid
+        data = accounts.load()
+        data["lastId"] = previous.account.id
+        accounts.save(data)
+    end if
+    return failure(result.error, savedDetails(account))
+end function
+
+' ---- PINs
+
+function nowSeconds() as longinteger
+    return CreateObject("roDateTime").AsSeconds()
+end function
+
+' Save one account's PIN state without changing which account is the last used.
+function saveAccount(account as object) as boolean
+    data = accounts.load()
+    for i = 0 to data.accounts.count() - 1
+        if data.accounts[i].id = account.id then data.accounts[i] = account
+    end for
+    if m.account <> invalid and m.account.id = account.id then m.account = account
+    return accounts.save(data)
+end function
+
+function checkPin(id as string, pin as string) as object
+    account = accounts.find(accounts.load(), id)
+    if account = invalid then return failure("noAccount")
+    result = pins.check(account, pin, nowSeconds())
+    if not saveAccount(account) then return failure("storage")
+    if not result.ok then return failure(result.error, { "wait": result.wait })
+    return success(invalid)
+end function
+
+' Changing an existing PIN needs the current one.
+function setPin(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    if not pins.isValid(params.pin) then return failure("pinFormat")
+    checked = checkPin(m.account.id, params.currentPin)
+    if not checked.ok then return checked
+    pins.setOn(m.account, params.pin)
+    if not saveAccount(m.account) then return failure("storage")
     return success(accountSummary())
+end function
+
+function removePin(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    checked = checkPin(m.account.id, params.currentPin)
+    if not checked.ok then return checked
+    pins.clear(m.account)
+    if not saveAccount(m.account) then return failure("storage")
+    return success(accountSummary())
+end function
+
+' Forgotten PIN: the account's server password removes it.
+function resetPin(params as object) as object
+    account = accounts.find(accounts.load(), params.id)
+    if account = invalid then return failure("noAccount")
+    server = chooseServer(account.localUrl, account.remoteUrl)
+    if not server.ok then return server
+    body = FormatJson({ "username": account.username, "password": params.password })
+    res = http("POST", server.data + "/login", { "x-return-tokens": "true" }, body, 20000)
+    if res.status = 401 then return failure("badCredentials")
+    if res.status = 429 then return failure("rateLimited")
+    if res.status <> 200 then return failure(errorFor(res.status))
+    json = ParseJson(res.body)
+    if json = invalid or json.user = invalid or json.user.refreshToken = invalid then return failure("badResponse")
+    if json.user.id <> account.userId then return failure("badCredentials")
+    account["refreshToken"] = json.user.refreshToken
+    pins.clear(account)
+    if not saveAccount(account) then return failure("storage")
+    return success(invalid)
 end function
 
 function signIn(params as object) as object
@@ -104,21 +227,33 @@ function signIn(params as object) as object
     json = ParseJson(res.body)
     if json = invalid or json.user = invalid or json.user.refreshToken = invalid then return failure("badResponse")
 
+    id = accounts.makeId(json.user.id, localUrl, remoteUrl)
+    existing = accounts.find(accounts.load(), id)
     m.account = {
-        "id": accounts.makeId(json.user.id, localUrl, remoteUrl),
+        "id": id,
         "userId": json.user.id,
         "username": json.user.username,
         "localUrl": localUrl,
         "remoteUrl": remoteUrl,
         "refreshToken": json.user.refreshToken
     }
+    if existing <> invalid
+        for each key in ["libraryId", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
+            if existing[key] <> invalid then m.account[key] = existing[key]
+        end for
+    end if
     m.baseUrl = server.data
     m.accessToken = json.user.accessToken
     if not storeAccount() then return failure("storage")
     return success(accountSummary())
 end function
 
-function signOut() as object
+' Removing a protected user needs their PIN.
+function signOut(params as object) as object
+    if m.account <> invalid
+        checked = checkPin(m.account.id, params.pin)
+        if not checked.ok then return checked
+    end if
     if m.account <> invalid
         if m.baseUrl <> "" and m.account.refreshToken <> ""
             http("POST", m.baseUrl + "/logout", { "x-refresh-token": m.account.refreshToken }, "", 8000)
@@ -130,7 +265,7 @@ function signOut() as object
     m.account = invalid
     m.accessToken = ""
     m.baseUrl = ""
-    return success(invalid)
+    return success({ "remaining": accounts.load().accounts.count() })
 end function
 
 ' ---- helpers

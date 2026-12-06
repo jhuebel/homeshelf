@@ -9,6 +9,9 @@ namespace messages
         if code = "notAudiobookshelf" then return tr("That address is not an Audiobookshelf server.")
         if code = "serverTooOld" then return tr("This app needs Audiobookshelf 2.26.0 or newer.")
         if code = "storage" then return tr("Couldn't save your sign-in on this Roku.")
+        if code = "badPin" then return tr("Wrong PIN.")
+        if code = "pinLocked" then return tr("Too many wrong PINs. Wait a moment and try again.")
+        if code = "pinFormat" then return tr("A PIN is exactly four digits.")
         if code = "expired" then return tr("Your sign-in expired. Please enter your password again.")
         return tr("Something went wrong.") + " (" + code + ")"
     end function

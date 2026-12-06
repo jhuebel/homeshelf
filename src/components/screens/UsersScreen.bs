@@ -1,0 +1,84 @@
+' Saved users on this Roku. Shows names only: nothing of a user is loaded until chosen.
+import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
+
+sub init()
+    m.top.findNode("heading").text = tr("Who is listening?")
+    m.list = m.top.findNode("list")
+    m.status = m.top.findNode("status")
+    m.list.observeField("itemSelected", "onSelected")
+    m.list.observeField("itemFocused", "onMoved")
+    m.top.observeField("focusedChild", "onFocus")
+    m.users = []
+    m.asked = false
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() then m.list.setFocus(true)
+end sub
+
+sub onApi()
+    ' This runs again whenever anything inside the referenced node changes, so act once.
+    if m.asked then return
+    m.asked = true
+    load()
+end sub
+
+sub load()
+    sendRequest(m.top.api, "listUsers", {}, "onUsers")
+end sub
+
+sub refresh(unused as dynamic)
+    load()
+end sub
+
+sub onUsers(event as object)
+    response = event.getData()
+    if not response.ok
+        m.status.text = messages.forError(response.error)
+        return
+    end if
+    m.users = response.data
+    content = CreateObject("roSGNode", "ContentNode")
+    for each user in m.users
+        server = user.remoteUrl
+        if server = "" then server = user.localUrl
+        title = user.username + "   -   " + server
+        if user.current then title = title + "   (" + tr("signed in") + ")"
+        if user.hasPin then title = title + "   [" + tr("PIN") + "]"
+        content.createChild("ContentNode").title = title
+    end for
+    content.createChild("ContentNode").title = tr("Add user")
+    m.list.content = content
+    print "[ui] users listed "; m.users.count(); ", list focused "; m.list.hasFocus()
+    m.top.loaded = true
+end sub
+
+sub onMoved()
+    print "[ui] users row "; m.list.itemFocused
+end sub
+
+' take focus again after a dialog has closed
+sub refocus(unused as dynamic)
+    m.list.setFocus(false)
+    m.list.setFocus(true)
+    print "[ui] users refocus, list focused "; m.list.hasFocus()
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected
+    if index < m.users.count()
+        m.top.picked = m.users[index]
+    else
+        m.top.picked = { "add": true }
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press then print "[ui] users key "; key; ", list focused "; m.list.hasFocus()
+    if press and key = "back" and m.top.cancellable
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function

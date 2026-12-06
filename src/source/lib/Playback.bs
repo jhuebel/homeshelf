@@ -39,6 +39,18 @@ namespace playback
         return chapters[i - 1].start
     end function
 
+    ' Where the chapter holding this time ends; the end of the book if no chapter holds it.
+    function chapterEnd(chapters as object, time as float, duration as float) as float
+        i = playback.chapterIndex(chapters, time)
+        if i < 0 then return duration
+        if time >= chapters[i]["end"] then return duration
+        return chapters[i]["end"]
+    end function
+
+    function speedText(speed as float) as string
+        return Str(speed).trim() + "x"
+    end function
+
     function formatTime(seconds as float) as string
         total = Int(seconds)
         if total < 0 then total = 0

@@ -16,6 +16,9 @@ sub init()
     m.exitTimer = m.top.findNode("exitTimer")
     m.exitTimer.observeField("fire", "onExit")
     m.saved = invalid
+    m.account = invalid
+    m.home = invalid
+    m.offerPin = false
     m.top.setFocus(true)
     restoreSession()
     m.top.signalBeacon("AppLaunchComplete")
@@ -36,6 +39,14 @@ sub onRestored(event as object)
     m.saved = response.data
     if response.error = "noAccount"
         showSignIn("")
+    else if response.error = "chooseUser"
+        showUsers()
+    else if response.error = "locked"
+        ' the lock screen, with the PIN already asked; Back from the prompt leaves the user list
+        showUsers()
+        m.lockedId = m.saved.id
+        m.saved = invalid
+        topScreen().observeField("loaded", "onLockListLoaded")
     else if response.error = "expired"
         showSignIn(tr("Your sign-in expired. Please enter your password again."))
     else
@@ -83,23 +94,15 @@ end sub
 
 sub showHome(account as object)
     clearScreens()
+    m.account = account
+    ' another user must not inherit the speed
+    m.player.callFunc("setSpeed", 1.0)
     screen = m.screens.createChild("HomeScreen")
-    screen.observeField("signedOut", "onSignOutRequested")
+    screen.observeField("accountAction", "onAccountAction")
     screen.observeField("navigate", "onNavigate")
     screen.api = m.api
     screen.account = account
     screen.setFocus(true)
-end sub
-
-' Stop first, so the book's position is saved while we are still signed in.
-sub onSignOutRequested()
-    m.player.callFunc("stopBook", invalid)
-    sendRequest(m.api, "signOut", {}, "onSignedOut")
-end sub
-
-sub onSignedOut()
-    m.saved = invalid
-    showSignIn("")
 end sub
 
 ' ---- screen stack: the newest screen is on top, the ones below are hidden, not destroyed
@@ -166,6 +169,7 @@ end function
 
 sub openPlayer()
     screen = pushScreen("NowPlayingScreen")
+    screen.api = m.api
     screen.player = m.player
     screen.setFocus(true)
     updateMini()
@@ -174,7 +178,7 @@ end sub
 sub updateMini()
     screen = topScreen()
     show = playerActive() and screen <> invalid
-    if show then show = screen.subtype() <> "NowPlayingScreen" and screen.subtype() <> "SignInScreen"
+    if show then show = screen.subtype() <> "NowPlayingScreen" and screen.subtype() <> "SignInScreen" and screen.subtype() <> "UsersScreen"
     m.mini.visible = show
     ' never leave focus on a panel that has gone away
     if not show and m.miniKeys.hasFocus()

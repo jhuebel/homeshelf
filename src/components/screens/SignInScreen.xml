@@ -5,6 +5,9 @@
     <field id="prefill" type="assocarray" onChange="onPrefill" />
     <field id="notice" type="string" onChange="onNotice" />
     <field id="signedIn" type="assocarray" />
+    <field id="cancellable" type="boolean" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
   </interface>
   <children>
     <Label id="heading" translation="[160,100]" font="font:LargeBoldSystemFont" />

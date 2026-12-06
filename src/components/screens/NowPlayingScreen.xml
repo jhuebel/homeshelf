@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="NowPlayingScreen" extends="Group">
   <interface>
+    <field id="api" type="node" />
     <field id="player" type="node" onChange="onPlayer" />
     <field id="closed" type="boolean" alwaysNotify="true" />
   </interface>
   <children>
     <!-- holds focus so remote keys reach this screen; focus cannot be handed back to the screen itself -->
     <Group id="keys" focusable="true" />
-    <Label id="stop" translation="[160,90]" width="520" font="font:MediumSystemFont" color="0x9090A0FF" />
     <Poster id="cover" translation="[160,200]" width="520" height="520" loadDisplayMode="scaleToFit" />
     <Label id="title" translation="[760,200]" width="1000" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
     <Label id="author" translation="[760,340]" width="1000" />
@@ -18,11 +18,13 @@
     <Label id="remaining" translation="[1260,570]" width="500" horizAlign="right" />
     <Label id="total" translation="[760,640]" width="1000" font="font:SmallSystemFont" />
     <Label id="state" translation="[760,700]" width="1000" wrap="true" maxLines="2" />
+    <Label id="settings" translation="[760,780]" width="1000" font="font:SmallSystemFont" color="0xFFD54FFF" />
     <Label id="hints" translation="[160,960]" width="1600" horizAlign="center" font="font:SmallestSystemFont" />
-    <Group id="chapterPanel" visible="false">
+    <Group id="panel" visible="false">
       <Rectangle translation="[960,0]" width="960" height="1080" color="0x181824F8" />
-      <Label id="chapterHeading" translation="[1040,100]" font="font:LargeBoldSystemFont" />
-      <LabelList id="chapterList" translation="[1040,200]" itemSize="[800,64]" numRows="12" />
+      <Label id="panelHeading" translation="[1040,100]" width="800" font="font:LargeBoldSystemFont" />
+      <Label id="panelNote" translation="[1040,200]" width="800" wrap="true" maxLines="2" />
+      <LabelList id="panelList" translation="[1040,200]" itemSize="[800,64]" numRows="12" />
     </Group>
   </children>
 </component>

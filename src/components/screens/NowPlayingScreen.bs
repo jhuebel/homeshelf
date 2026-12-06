@@ -1,20 +1,23 @@
+' The full player. Down lists chapters; Up opens a menu for speed, sleep timer,
+' bookmarks and stop. All of them use the same side panel.
 import "pkg:/source/lib/Playback.bs"
 import "pkg:/source/lib/Messages.bs"
+import "pkg:/source/lib/Request.bs"
 
 sub init()
-    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "stop", "chapterPanel", "chapterList"]
+    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "settings", "panel", "panelHeading", "panelNote", "panelList", "keys"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
-    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapters    Up: stop    Back: browse")
-    m.top.findNode("chapterHeading").text = tr("Chapters")
-    m.chapterList.observeField("itemSelected", "onChapterSelected")
+    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapters    Up: menu    Back: browse")
+    m.panelList.observeField("itemSelected", "onPanelSelected")
     m.chapters = []
-    m.keys = m.top.findNode("keys")
+    m.items = []
+    m.mode = ""
     m.sincePick = invalid
-    m.onStop = false
-    paintStop()
+    m.bookmarks = []
+    m.wired = false
     m.top.observeField("focusedChild", "onFocus")
 end sub
 
@@ -23,6 +26,9 @@ sub onFocus()
 end sub
 
 sub onPlayer()
+    ' This runs again whenever anything inside the referenced node changes, so act once.
+    if m.wired then return
+    m.wired = true
     player = m.top.player
     player.observeFieldScoped("book", "onBook")
     player.observeFieldScoped("status", "onStatus")
@@ -31,14 +37,9 @@ sub onPlayer()
     if player.status <> invalid and player.status.state <> invalid then onStatus()
 end sub
 
-sub paintStop()
-    if m.onStop
-        m.stop.text = tr("Stop playback  -  press OK")
-        m.stop.color = "0xFFD54FFF"
-    else
-        m.stop.text = tr("Stop playback")
-        m.stop.color = "0x9090A0FF"
-    end if
+sub leave()
+    m.top.player.unobserveFieldScoped("book")
+    m.top.player.unobserveFieldScoped("status")
 end sub
 
 sub onBook()
@@ -49,11 +50,6 @@ sub onBook()
     m.author.text = book.author
     m.cover.uri = book.coverUrl
     m.chapters = book.chapters
-    content = CreateObject("roSGNode", "ContentNode")
-    for each chapter in m.chapters
-        content.createChild("ContentNode").title = chapter.title + "   " + playback.formatTime(chapter.start)
-    end for
-    m.chapterList.content = content
 end sub
 
 sub onStatus()
@@ -79,6 +75,7 @@ sub onStatus()
     m.elapsed.text = playback.formatTime(status.time - first)
     m.remaining.text = "-" + playback.formatTime(last - status.time)
     m.total.text = tr("Book") + ": " + playback.formatTime(status.time) + " / " + playback.formatTime(status.duration)
+    m.settings.text = tr("Speed") + " " + playback.speedText(status.speed) + "      " + tr("Sleep timer") + ": " + sleepText(status)
 
     if status.state = "loading"
         m.state.text = tr("Loading...")
@@ -97,54 +94,227 @@ sub onStatus()
     end if
 end sub
 
-sub showChapters()
-    if m.chapters.count() = 0 then return
-    m.chapterPanel.visible = true
-    index = playback.chapterIndex(m.chapters, m.top.player.status.time)
-    if index >= 0 then m.chapterList.jumpToItem = index
-    m.chapterList.setFocus(true)
+function sleepText(status as object) as string
+    if status.sleepMode = 0 then return tr("off")
+    if status.sleepMode < 0 then return tr("end of chapter")
+    return playback.formatTime(status.sleepLeft)
+end function
+
+' ---- side panel
+
+' entries: list of { title, value }
+sub showPanel(mode as string, heading as string, entries as object, focus = 0 as integer)
+    m.mode = mode
+    m.items = entries
+    m.panelHeading.text = heading
+    m.panelNote.text = ""
+    content = CreateObject("roSGNode", "ContentNode")
+    for each entry in entries
+        content.createChild("ContentNode").title = entry.title
+    end for
+    m.panelList.content = content
+    if focus > 0 and focus < entries.count() then m.panelList.jumpToItem = focus
+    m.panel.visible = true
+    m.panelList.setFocus(true)
 end sub
 
-sub hideChapters()
-    m.chapterPanel.visible = false
+sub closePanel()
+    m.mode = ""
+    m.panel.visible = false
     m.keys.setFocus(true)
 end sub
 
-sub onChapterSelected()
+sub showChapters()
+    if m.chapters.count() = 0 then return
+    entries = []
+    for each chapter in m.chapters
+        entries.push({ title: chapter.title + "   " + playback.formatTime(chapter.start), value: chapter.start })
+    end for
+    index = playback.chapterIndex(m.chapters, m.top.player.status.time)
+    showPanel("chapters", tr("Chapters"), entries, index)
+end sub
+
+sub showMenu(focus = 0 as integer)
+    status = m.top.player.status
+    showPanel("menu", tr("Menu"), [
+        { title: tr("Playback speed") + ":  " + playback.speedText(status.speed), value: "speed" },
+        { title: tr("Sleep timer") + ":  " + sleepText(status), value: "sleep" },
+        { title: tr("Bookmarks"), value: "bookmarks" },
+        { title: tr("Add bookmark"), value: "add" },
+        { title: tr("Stop playback"), value: "stop" }
+    ], focus)
+end sub
+
+sub showSpeeds()
+    entries = []
+    focus = 0
+    for each speed in [0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+        if Abs(speed - m.top.player.status.speed) < 0.01 then focus = entries.count()
+        entries.push({ title: playback.speedText(speed), value: speed })
+    end for
+    showPanel("speed", tr("Playback speed"), entries, focus)
+end sub
+
+sub showSleep()
+    entries = [{ title: tr("Off"), value: 0 }]
+    for each minutes in [5, 15, 30, 45, 60]
+        entries.push({ title: minutes.toStr() + " " + tr("minutes"), value: minutes })
+    end for
+    entries.push({ title: tr("End of chapter"), value: -1 })
+    showPanel("sleep", tr("Sleep timer"), entries)
+end sub
+
+' ---- bookmarks
+
+sub loadBookmarks()
+    m.bookmarkItem = m.top.player.status.itemId
+    showPanel("bookmarks", tr("Bookmarks"), [])
+    m.panelNote.text = tr("Loading...")
+    sendRequest(m.top.api, "get", { "path": "/api/me/bookmarks/" + m.bookmarkItem }, "onBookmarks")
+end sub
+
+sub onBookmarks(event as object)
+    if m.mode <> "bookmarks" then return
+    response = event.getData()
+    if not response.ok
+        m.panelNote.text = messages.forError(response.error)
+        return
+    end if
+    m.bookmarks = response.data.bookmarks
+    m.bookmarks.sortBy("time")
+    entries = []
+    for each bookmark in m.bookmarks
+        entries.push({ title: playback.formatTime(bookmark.time) + "   " + bookmark.title, value: bookmark })
+    end for
+    showPanel("bookmarks", tr("Bookmarks"), entries)
+    if entries.count() = 0 then m.panelNote.text = tr("No bookmarks yet.")
+end sub
+
+sub addBookmark()
+    status = m.top.player.status
+    ' remember the moment of asking; playback carries on while the name is typed
+    m.newBookmark = { time: Int(status.time), itemId: status.itemId }
+    name = playback.formatTime(status.time)
+    index = playback.chapterIndex(m.chapters, status.time)
+    if index >= 0 then name = m.chapters[index].title + " - " + name
+
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Bookmark name")
+    dialog.text = name
+    dialog.textEditBox.maxTextLength = 100
+    dialog.textEditBox.cursorPosition = name.len()
+    dialog.buttons = [tr("Save"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onBookmarkName")
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onBookmarkName(event as object)
+    dialog = event.getRoSGNode()
+    name = dialog.text.trim()
+    save = dialog.buttonSelected = 0
+    dialog.close = true
+    if not save then return
+    if name = "" then name = playback.formatTime(m.newBookmark.time)
+    params = { "path": "/api/me/item/" + m.newBookmark.itemId + "/bookmark", "body": { "time": m.newBookmark.time, "title": name } }
+    sendRequest(m.top.api, "post", params, "onBookmarkSaved")
+end sub
+
+sub onBookmarkSaved(event as object)
+    response = event.getData()
+    if response.ok
+        m.state.text = tr("Bookmark saved.")
+    else
+        m.state.text = messages.forError(response.error)
+    end if
+end sub
+
+sub onBookmarkDeleted(event as object)
+    response = event.getData()
+    if response.ok
+        if m.panel.visible then loadBookmarks()
+    else
+        m.panelNote.text = messages.forError(response.error)
+    end if
+end sub
+
+' ---- selection and keys
+
+sub onPanelSelected()
     ' the same OK press can still reach onKeyEvent; remember it so it is not taken as pause
     m.sincePick = CreateObject("roTimespan")
-    print "[ui] chapter "; m.chapterList.itemSelected + 1
-    m.top.player.callFunc("seekTo", m.chapters[m.chapterList.itemSelected].start)
-    hideChapters()
+    if m.panelList.itemSelected >= m.items.count() then return
+    value = m.items[m.panelList.itemSelected].value
+    player = m.top.player
+    print "[ui] "; m.mode; " item "; m.panelList.itemSelected + 1
+
+    if m.mode = "chapters"
+        player.callFunc("seekTo", value)
+        closePanel()
+    else if m.mode = "menu"
+        if value = "speed"
+            showSpeeds()
+        else if value = "sleep"
+            showSleep()
+        else if value = "bookmarks"
+            loadBookmarks()
+        else if value = "add"
+            closePanel()
+            addBookmark()
+        else
+            leave()
+            player.callFunc("stopBook", invalid)
+            m.top.closed = true
+        end if
+    else if m.mode = "speed"
+        player.callFunc("setSpeed", value)
+        closePanel()
+    else if m.mode = "sleep"
+        player.callFunc("setSleep", value)
+        closePanel()
+    else if m.mode = "bookmarks"
+        m.chosen = value
+        showPanel("bookmark", value.title, [
+            { title: tr("Jump here"), value: "jump" },
+            { title: tr("Delete"), value: "delete" }
+        ])
+    else if m.mode = "bookmark"
+        if value = "jump"
+            player.callFunc("seekTo", m.chosen.time)
+            closePanel()
+        else
+            showPanel("bookmarks", tr("Bookmarks"), [])
+            path = "/api/me/item/" + m.bookmarkItem + "/bookmark/" + Str(m.chosen.time).trim()
+            sendRequest(m.top.api, "delete", { "path": path }, "onBookmarkDeleted")
+        end if
+    end if
+end sub
+
+' Back goes up one level of the panel.
+sub panelBack()
+    if m.mode = "bookmark"
+        loadBookmarks()
+    else if m.mode = "speed"
+        showMenu(0)
+    else if m.mode = "sleep"
+        showMenu(1)
+    else if m.mode = "bookmarks"
+        showMenu(2)
+    else
+        closePanel()
+    end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     print "[ui] key "; key
     if key = "OK" and m.sincePick <> invalid
-        if m.sincePick.TotalMilliseconds() < 400
-            print "[ui] ignored OK left over from the chapter list"
-            return true
-        end if
+        if m.sincePick.TotalMilliseconds() < 400 then return true
     end if
-    if m.chapterPanel.visible
-        if key = "back" or key = "left" then hideChapters()
+    if m.panel.visible
+        if key = "back" or key = "left" then panelBack()
         return true
     end if
     player = m.top.player
-    if m.onStop
-        if key = "OK"
-            leave()
-            player.callFunc("stopBook", invalid)
-            m.top.closed = true
-        else if key = "down" or key = "back"
-            m.onStop = false
-            paintStop()
-        else if key = "play"
-            player.callFunc("togglePause", invalid)
-        end if
-        return true
-    end if
     if key = "OK" or key = "play"
         player.callFunc("togglePause", invalid)
     else if key = "left" or key = "replay"
@@ -159,8 +329,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "down"
         showChapters()
     else if key = "up"
-        m.onStop = true
-        paintStop()
+        showMenu()
     else if key = "back"
         ' keep playing; only stop watching
         leave()
@@ -170,8 +339,3 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return true
 end function
-
-sub leave()
-    m.top.player.unobserveFieldScoped("book")
-    m.top.player.unobserveFieldScoped("status")
-end sub

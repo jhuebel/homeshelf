@@ -19,6 +19,17 @@ sub init()
     render()
 end sub
 
+sub refresh(unused as dynamic)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back" and m.top.cancellable and not m.busy
+        m.top.closed = true
+        return true
+    end if
+    return false
+end function
+
 sub onFocus()
     if m.top.hasFocus() then m.form.setFocus(true)
 end sub

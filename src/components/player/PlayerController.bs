@@ -11,6 +11,8 @@ sub init()
     m.session = invalid
     m.generation = 0
     m.syncEvery = 15
+    m.speed = 1.0
+    m.speedItem = ""
     resetBook()
 end sub
 
@@ -28,6 +30,12 @@ sub resetBook()
     m.stalled = 0
     m.reloaded = false
     m.transcode = false
+    m.chapters = []
+    m.reloadOnResume = false
+    ' sleep timer: 0 off, -1 end of chapter, otherwise minutes
+    m.sleepMode = 0
+    m.sleepLeft = 0
+    m.sleepAt = 0
 end sub
 
 ' ---- interface
@@ -35,6 +43,9 @@ end sub
 ' options: itemId, and resumeAt (-1 for the position saved on the server)
 sub start(options as object)
     stopBook(invalid)
+    ' a different book starts at normal speed; reopening the same one keeps the choice
+    if options.itemId <> m.speedItem then m.speed = 1.0
+    m.speedItem = options.itemId
     m.itemId = options.itemId
     m.state = "loading"
     publish()
@@ -42,6 +53,12 @@ sub start(options as object)
 end sub
 
 sub togglePause(unused as dynamic)
+    ' a change made while paused needs a new player
+    if m.reloadOnResume and m.session <> invalid
+        m.wantPaused = false
+        load(m.time)
+        return
+    end if
     if m.video = invalid then return
     if m.state = "paused"
         m.wantPaused = false
@@ -57,14 +74,46 @@ sub skip(seconds as float)
     seekTo(m.time + seconds)
 end sub
 
+' Speed only takes effect when set on a new player, so restart at the same place.
+sub setSpeed(speed as float)
+    if Abs(speed - m.speed) < 0.01 then return
+    m.speed = speed
+    if m.session <> invalid
+        if m.state = "paused"
+            m.reloadOnResume = true
+        else if m.video <> invalid
+            load(m.time)
+        end if
+    end if
+    publish()
+end sub
+
+sub setSleep(mode as integer)
+    m.sleepMode = mode
+    m.sleepLeft = 0
+    if mode > 0 then m.sleepLeft = mode * 60
+    if mode < 0 then m.sleepAt = playback.chapterEnd(m.chapters, m.time, m.duration)
+    publish()
+end sub
+
+sub sleepNow()
+    print "[player] sleep timer at "; Int(m.time)
+    m.sleepMode = 0
+    m.sleepLeft = 0
+    m.wantPaused = true
+    if m.video <> invalid then m.video.control = "pause"
+end sub
+
 sub seekTo(time as float)
-    if m.session = invalid or m.video = invalid then return
+    if m.session = invalid then return
     if time < 0 then time = 0
     if time > m.duration - 1 then time = m.duration - 1
+    ' "end of chapter" follows the chapter being listened to
+    if m.sleepMode < 0 then m.sleepAt = playback.chapterEnd(m.chapters, time, m.duration)
     ' a jump always resumes: pausing or resuming while a seek is loading can stall the player
     m.wantPaused = false
     place = playback.locate(m.session.tracks, time)
-    if place.index = m.trackIndex and m.state <> "error"
+    if m.video <> invalid and place.index = m.trackIndex and m.state <> "error" and not m.reloadOnResume
         expect(time)
         m.state = "loading"
         m.video.seek = place.offset
@@ -118,6 +167,7 @@ sub onSession(event as object)
 
     chapters = data.chapters
     if chapters = invalid then chapters = []
+    m.chapters = chapters
     m.session = { id: data.id, baseUrl: response.baseUrl, tracks: data.audioTracks }
     m.duration = data.duration
     m.top.book = {
@@ -203,6 +253,8 @@ sub load(time as float)
     m.trackIndex = place.index
     track = m.session.tracks[place.index]
     expect(track.startOffset + place.offset)
+    m.reloadOnResume = false
+    m.speedApplied = false
 
     content = CreateObject("roSGNode", "ContentNode")
     content.url = playback.mediaUrl(m.session.baseUrl, m.session.id, track)
@@ -230,6 +282,10 @@ sub onVideoState()
     print "[player] "; state; " file "; m.trackIndex + 1; "/"; m.session.tracks.count(); " at "; Int(m.time)
     if state = "playing"
         m.state = "playing"
+        if not m.speedApplied
+            m.speedApplied = true
+            if m.speed <> 1 then m.video.playbackSpeed = m.speed
+        end if
         if m.wantPaused then m.video.control = "pause"
     else if state = "paused"
         m.state = "paused"
@@ -249,7 +305,20 @@ end sub
 
 sub onFileFinished()
     if m.trackIndex < m.session.tracks.count() - 1
-        load(m.session.tracks[m.trackIndex + 1].startOffset)
+        nextStart = m.session.tracks[m.trackIndex + 1].startOffset
+        if m.sleepMode < 0 and nextStart >= m.sleepAt - 2
+            ' the chapter ended with the file: stop here and load the next one on resume
+            m.sleepMode = 0
+            removeVideo()
+            m.time = nextStart
+            m.settled = true
+            m.reloadOnResume = true
+            m.state = "paused"
+            sync()
+            publish()
+            return
+        end if
+        load(nextStart)
         return
     end if
     m.time = m.duration
@@ -312,6 +381,12 @@ sub onTick()
             m.retries = 0
             m.reloaded = false
             m.listened = m.listened + 1
+            if m.sleepMode > 0
+                m.sleepLeft = m.sleepLeft - 1
+                if m.sleepLeft <= 0 then sleepNow()
+            else if m.sleepMode < 0 and m.time >= m.sleepAt - m.speed
+                sleepNow()
+            end if
             m.sinceSync = m.sinceSync + 1
             if m.sinceSync >= m.syncEvery then sync()
         end if
@@ -320,5 +395,5 @@ sub onTick()
 end sub
 
 sub publish()
-    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId }
+    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId, "speed": m.speed, "sleepMode": m.sleepMode, "sleepLeft": m.sleepLeft }
 end sub

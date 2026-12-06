@@ -8,10 +8,14 @@ sub init()
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
     m.paused = false
+    m.wired = false
     paintFocus()
 end sub
 
 sub onPlayer()
+    ' This runs again whenever anything inside the referenced node changes, so act once.
+    if m.wired then return
+    m.wired = true
     ' scoped, so that other components can stop watching without affecting this one
     m.top.player.observeFieldScoped("book", "onBook")
     m.top.player.observeFieldScoped("status", "onStatus")

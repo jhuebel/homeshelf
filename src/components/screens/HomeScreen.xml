@@ -4,7 +4,8 @@
     <field id="api" type="node" />
     <field id="account" type="assocarray" onChange="onAccount" />
     <field id="navigate" type="assocarray" alwaysNotify="true" />
-    <field id="signedOut" type="boolean" alwaysNotify="true" />
+    <field id="accountAction" type="string" alwaysNotify="true" />
+    <field id="hasPin" type="boolean" />
     <function name="refresh" />
   </interface>
   <children>

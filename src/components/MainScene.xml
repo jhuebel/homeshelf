@@ -3,6 +3,7 @@
   <interface>
     <field id="exitRequested" type="boolean" />
   </interface>
+  <script type="text/brighterscript" uri="pkg:/components/MainAccounts.bs" />
   <children>
     <PlayerController id="player" />
     <Group id="screens" />
