@@ -4,12 +4,47 @@ sub init()
     m.poster.initClientCertificates()
     m.title = m.top.findNode("title")
     m.placeholder = m.top.findNode("placeholder")
+    for each id in ["barBack", "barFill", "check"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.progress = 0.0
+    m.finished = false
     m.initials = m.top.findNode("initials")
     m.poster.observeField("loadStatus", "onLoad")
 end sub
 
 sub onLoad()
     m.placeholder.visible = m.poster.loadStatus <> "ready"
+    layoutMarks()
+end sub
+
+' The progress bar and tick sit on the cover itself, which may be tall or square.
+sub layoutMarks()
+    m.barBack.visible = false
+    m.barFill.visible = false
+    m.check.visible = false
+    if m.poster.loadStatus <> "ready" then return
+    if not m.finished and m.progress <= 0 then return
+    width = 240.0
+    height = 240.0
+    if m.poster.bitmapWidth > 0 and m.poster.bitmapHeight > 0
+        ratio = m.poster.bitmapWidth / m.poster.bitmapHeight
+        if ratio < 1 then width = 240 * ratio
+        if ratio > 1 then height = 240 / ratio
+    end if
+    left = (240 - width) / 2
+    top = (240 - height) / 2
+    if m.finished
+        m.check.translation = [left + width - 38, top + 4]
+        m.check.visible = true
+    else
+        m.barBack.translation = [left, top + height - 7]
+        m.barBack.width = width
+        m.barFill.translation = [left, top + height - 7]
+        m.barFill.width = Int(width * m.progress)
+        m.barBack.visible = true
+        m.barFill.visible = true
+    end if
 end sub
 
 sub onContent()
@@ -17,6 +52,11 @@ sub onContent()
     if content = invalid then return
     m.poster.uri = content.hdPosterUrl
     m.title.text = content.title
+    m.progress = 0.0
+    m.finished = false
+    if content.hasField("progress") then m.progress = content.progress
+    if content.hasField("finished") then m.finished = content.finished
+    layoutMarks()
     m.initials.visible = false
     if content.hasField("initials")
         m.initials.text = content.initials

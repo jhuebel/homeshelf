@@ -15,6 +15,7 @@ Browse your library and listen from the couch, with your progress kept in sync w
 - Press * on any list, or open a book, for its options: play or resume, go to its series or author, and mark it finished, not finished, or not started.
 - Home shelves (Continue Listening, Recently Added and more), all books, series, authors,
   collections and search, with covers, descriptions and your progress.
+- Smart rewind when you resume after a pause, an "Up next" prompt for the next book in a series, and progress and finished marks on book covers.
 - Playback with chapters, bookmarks, a sleep timer, speed from 0.75x to 2x, and your position
   saved to the server as you listen. Keep browsing while a book plays.
 - Press **Left** on the first cover of a row for the sidebar: libraries, browsing and account.

@@ -6,6 +6,8 @@
     <field id="book" type="assocarray" />
     <!-- updated every second: state, time, duration, error -->
     <field id="status" type="assocarray" />
+    <!-- set once when a book plays to its end: itemId, libraryId and its series -->
+    <field id="ended" type="assocarray" alwaysNotify="true" />
     <function name="start" />
     <function name="togglePause" />
     <function name="skip" />

@@ -191,6 +191,40 @@ namespace books
         return playback.formatTime(saved.currentTime) + " " + words.listened + "   -   " + books.durationText(duration - saved.currentTime) + " " + words.left
     end function
 
+    ' The book after this one in a series, from the series' books in reading order.
+    function nextInSeries(results as dynamic, currentId as string) as dynamic
+        if results = invalid then return invalid
+        for i = 0 to results.count() - 2
+            if results[i].id = currentId then return results[i + 1]
+        end for
+        return invalid
+    end function
+
+    ' From the server's progress list: { bookId: { p: how far 0..1, f: finished } }. Books
+    ' with nothing to show are left out.
+    function marksFrom(list as dynamic) as object
+        marks = {}
+        if list = invalid then return marks
+        for each entry in list
+            far = 0.0
+            if entry.progress <> invalid then far = entry.progress
+            if far <= 0 and entry.duration <> invalid and entry.currentTime <> invalid
+                if entry.duration > 0 then far = entry.currentTime / entry.duration
+            end if
+            done = entry.isFinished = true
+            if done or far > 0.005 then marks[entry.libraryItemId] = { "p": far, "f": done }
+        end for
+        return marks
+    end function
+
+    ' Remember how far a book has been listened to, for the progress mark on its tile.
+    sub applyMark(node as object, marks as dynamic)
+        if marks = invalid then return
+        mark = marks[node.id]
+        if mark = invalid then return
+        node.addFields({ "progress": mark.p, "finished": mark.f })
+    end sub
+
     ' Marking toggles: a finished book becomes not finished, anything else becomes finished.
     function nextFinished(progress as dynamic) as boolean
         if progress = invalid then return true
@@ -279,12 +313,13 @@ namespace books
     end function
 
     ' One cell for a RowList or MarkupGrid.
-    function itemNode(item as object, baseUrl as string) as object
+    function itemNode(item as object, baseUrl as string, marks = invalid as dynamic) as object
         node = CreateObject("roSGNode", "ContentNode")
         node.id = item.id
         node.title = books.metadataText(item, "title")
         node.description = books.metadataText(item, "authorName")
         node.hdPosterUrl = books.coverUrl(baseUrl, item.id, 300)
+        books.applyMark(node, marks)
         return node
     end function
 

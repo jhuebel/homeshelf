@@ -34,6 +34,9 @@ sub resetBook()
     m.transcode = false
     m.chapters = []
     m.reloadOnResume = false
+    m.pausedAt = 0
+    m.libraryId = ""
+    m.seriesList = []
     ' sleep timer: 0 off, -1 end of chapter, otherwise minutes
     m.sleepMode = 0
     m.sleepLeft = 0
@@ -54,17 +57,34 @@ sub start(options as object)
     openSession(options.resumeAt)
 end sub
 
+function nowSeconds() as longinteger
+    return CreateObject("roDateTime").AsSeconds()
+end function
+
+' Seconds to back up after the pause that is ending (see playback.rewindAfterPause).
+function smartRewind() as integer
+    if m.pausedAt = 0 then return 0
+    amount = playback.rewindAfterPause(nowSeconds() - m.pausedAt)
+    if amount > 0 then print "[player] smart rewind "; amount; " s after a pause of "; nowSeconds() - m.pausedAt; " s"
+    return amount
+end function
+
 sub togglePause(unused as dynamic)
     ' a change made while paused needs a new player
     if m.reloadOnResume and m.session <> invalid
         m.wantPaused = false
-        load(m.time)
+        back = smartRewind()
+        target = m.time - back
+        if target < 0 then target = 0
+        load(target)
         return
     end if
     if m.video = invalid then return
     if m.state = "paused"
         m.wantPaused = false
+        back = smartRewind()
         m.video.control = "resume"
+        if back > 0 then seekTo(m.time - back)
     else if m.state = "playing"
         m.wantPaused = true
         m.video.control = "pause"
@@ -171,6 +191,10 @@ sub onSession(event as object)
     if chapters = invalid then chapters = []
     m.chapters = chapters
     m.session = { id: data.id, baseUrl: response.baseUrl, tracks: data.audioTracks }
+    m.libraryId = ""
+    if data.libraryId <> invalid then m.libraryId = data.libraryId
+    m.seriesList = []
+    if data.mediaMetadata <> invalid and data.mediaMetadata.series <> invalid then m.seriesList = data.mediaMetadata.series
     m.duration = data.duration
     series = ""
     if data.mediaMetadata <> invalid then series = books.seriesLine(data.mediaMetadata.series, tr("Book"))
@@ -287,6 +311,7 @@ sub onVideoState()
     state = m.video.state
     print "[player] "; state; " file "; m.trackIndex + 1; "/"; m.session.tracks.count(); " at "; Int(m.time)
     if state = "playing"
+        m.pausedAt = 0
         m.state = "playing"
         if not m.speedApplied
             m.speedApplied = true
@@ -295,6 +320,8 @@ sub onVideoState()
         if m.wantPaused then m.video.control = "pause"
     else if state = "paused"
         m.state = "paused"
+        ' note when the pause began, for the rewind when it ends
+        if m.pausedAt = 0 then m.pausedAt = nowSeconds()
         sync()
     else if state = "buffering"
         m.state = "loading"
@@ -329,6 +356,8 @@ sub onFileFinished()
     end if
     m.time = m.duration
     m.settled = true
+    ' tell the app the book has ended, so it can offer the next one in its series
+    m.top.ended = { "itemId": m.itemId, "libraryId": m.libraryId, "series": m.seriesList }
     closeSession()
     removeVideo()
     m.tick.control = "stop"

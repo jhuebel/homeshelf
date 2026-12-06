@@ -8,6 +8,9 @@
     <Rectangle id="placeholder" width="240" height="240" color="0x40404CFF" />
     <Label id="initials" width="240" height="240" horizAlign="center" vertAlign="center" font="font:LargeBoldSystemFont" color="0xB0B0C0FF" visible="false" />
     <Poster id="poster" width="240" height="240" loadDisplayMode="scaleToFit" />
+    <Rectangle id="barBack" height="7" color="0x000000C0" visible="false" />
+    <Rectangle id="barFill" height="7" color="0xFFD54FFF" visible="false" />
+    <Poster id="check" uri="pkg:/images/check.png" width="34" height="34" visible="false" />
     <Label id="title" translation="[0,248]" width="240" height="72" lineSpacing="0" wrap="true" maxLines="2" font="font:SmallestSystemFont" />
   </children>
 </component>

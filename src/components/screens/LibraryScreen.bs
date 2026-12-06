@@ -13,6 +13,8 @@ sub init()
     m.pageSize = 48
     m.total = -1
     m.requested = {}
+    m.marks = invalid
+    m.kind = ""
 end sub
 
 sub onFocus()
@@ -23,7 +25,51 @@ sub onParams()
     m.top.findNode("heading").text = m.top.params.name
     m.kind = m.top.params.kind
     m.status.text = tr("Loading...")
+    ' book tiles show how far through each book you are, so ask for that first
+    if showsBooks()
+        sendRequest(m.top.api, "marks", {}, "onMarksLoaded")
+    else
+        loadPage(0)
+    end if
+end sub
+
+function showsBooks() as boolean
+    return m.kind = "books" or m.kind = "collection"
+end function
+
+sub onMarksLoaded(event as object)
+    response = event.getData()
+    if response.ok then m.marks = response.data
     loadPage(0)
+end sub
+
+' Back from a book: the marks may have changed, so update the tiles already loaded.
+sub onMarksRefreshed(event as object)
+    response = event.getData()
+    if not response.ok or m.content = invalid then return
+    m.marks = response.data
+    for i = 0 to m.content.getChildCount() - 1
+        node = m.content.getChild(i)
+        if node.id <> ""
+            mark = m.marks[node.id]
+            far = 0.0
+            done = false
+            if mark <> invalid
+                far = mark.p
+                done = mark.f
+            end if
+            if node.hasField("progress")
+                node.progress = far
+                node.finished = done
+            else
+                node.addFields({ "progress": far, "finished": done })
+            end if
+        end if
+    end for
+    focused = m.grid.itemFocused
+    m.grid.content = invalid
+    m.grid.content = m.content
+    if focused > 0 then m.grid.jumpToItem = focused
 end sub
 
 sub loadPage(page as integer)
@@ -51,7 +97,7 @@ end function
 
 function tileFor(entry as object, baseUrl as string) as object
     if m.kind <> "books" and m.kind <> "collection" then return books.groupNode(m.kind, entry, baseUrl)
-    node = books.itemNode(entry, baseUrl)
+    node = books.itemNode(entry, baseUrl, m.marks)
     seriesName = m.top.params.seriesName
     if seriesName <> invalid
         number = books.sequenceIn(books.metadataText(entry, "seriesName"), seriesName)
@@ -122,6 +168,7 @@ sub onSelected()
 end sub
 
 sub refresh(unused as dynamic)
+    if showsBooks() and m.top.api <> invalid then sendRequest(m.top.api, "marks", {}, "onMarksRefreshed")
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

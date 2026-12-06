@@ -21,6 +21,7 @@ sub init()
     m.keepId = ""
     m.info = []
     m.who = ""
+    m.marks = invalid
 end sub
 
 sub onFocus()
@@ -93,8 +94,16 @@ sub selectLibrary(id as string)
     end for
 end sub
 
+' Ask how far through each book the user is first, so the covers can show it.
 sub loadShelves()
     m.requested = m.library.id
+    sendRequest(m.top.api, "marks", {}, "onMarksForShelves")
+end sub
+
+sub onMarksForShelves(event as object)
+    response = event.getData()
+    m.marks = invalid
+    if response.ok then m.marks = response.data
     sendRequest(m.top.api, "get", { "path": "/api/libraries/" + m.library.id + "/personalized?limit=15", "libraryId": m.library.id }, "onShelves")
 end sub
 
@@ -118,7 +127,7 @@ sub onShelves(event as object)
         for each item in shelf.items
             details.push(books.describe(shelf.kind, item, response.baseUrl, words))
             if shelf.kind = "book"
-                row.appendChild(books.itemNode(item, response.baseUrl))
+                row.appendChild(books.itemNode(item, response.baseUrl, m.marks))
             else
                 row.appendChild(books.groupNode(shelf.kind, item, response.baseUrl))
             end if

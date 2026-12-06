@@ -51,6 +51,15 @@ namespace playback
         return Str(speed).trim() + "x"
     end function
 
+    ' How far to back up when playback resumes, so you catch what you missed: nothing after a
+    ' short pause, a little after a few minutes, more after a long break (or a sleep timer).
+    function rewindAfterPause(pausedSeconds as float) as integer
+        if pausedSeconds < 30 then return 0
+        if pausedSeconds < 300 then return 5
+        if pausedSeconds < 3600 then return 15
+        return 30
+    end function
+
     function formatTime(seconds as float) as string
         total = Int(seconds)
         if total < 0 then total = 0

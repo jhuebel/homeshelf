@@ -17,6 +17,7 @@ sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.inResults = false
     m.query = ""
+    m.marks = invalid
 end sub
 
 sub onFocus()
@@ -32,9 +33,16 @@ sub focusCurrent()
 end sub
 
 sub onParams()
+    sendRequest(m.top.api, "marks", {}, "onMarks")
 end sub
 
 sub refresh(unused as dynamic)
+    sendRequest(m.top.api, "marks", {}, "onMarks")
+end sub
+
+sub onMarks(event as object)
+    response = event.getData()
+    if response.ok then m.marks = response.data
 end sub
 
 sub onText()
@@ -70,7 +78,7 @@ sub onResults(event as object)
     found = []
     if data.book <> invalid
         for each match in data.book
-            found.push(books.itemNode(match.libraryItem, response.baseUrl))
+            found.push(books.itemNode(match.libraryItem, response.baseUrl, m.marks))
         end for
     end if
     addRow(root, tr("Books"), found)

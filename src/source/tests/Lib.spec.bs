@@ -87,6 +87,20 @@ namespace tests
             m.assertEqual(Int(playback.chapterEnd([], 10, 200)), 200)
         end function
 
+        @describe("resuming")
+
+        @it("backs up more after a longer pause")
+        function _()
+            m.assertEqual(playback.rewindAfterPause(5), 0)
+            m.assertEqual(playback.rewindAfterPause(29), 0)
+            m.assertEqual(playback.rewindAfterPause(30), 5)
+            m.assertEqual(playback.rewindAfterPause(299), 5)
+            m.assertEqual(playback.rewindAfterPause(300), 15)
+            m.assertEqual(playback.rewindAfterPause(3599), 15)
+            m.assertEqual(playback.rewindAfterPause(3600), 30)
+            m.assertEqual(playback.rewindAfterPause(86400), 30)
+        end function
+
         @describe("text and addresses")
 
         @it("formats times")
@@ -245,6 +259,31 @@ namespace tests
             m.assertEqual(books.progressLine(invalid, 7200, words), "")
             m.assertEqual(books.progressLine({ "isFinished": true }, 7200, words), "Finished")
             m.assertEqual(books.progressLine({ "currentTime": 3600 }, 7200, words), "1:00:00 listened   -   1 h 0 min left")
+        end function
+
+        @it("finds the next book in a series")
+        function _()
+            results = [{ "id": "a" }, { "id": "b" }, { "id": "c" }]
+            m.assertEqual(books.nextInSeries(results, "a").id, "b")
+            m.assertEqual(books.nextInSeries(results, "b").id, "c")
+            m.assertInvalid(books.nextInSeries(results, "c"))
+            m.assertInvalid(books.nextInSeries(results, "zzz"))
+            m.assertInvalid(books.nextInSeries(invalid, "a"))
+        end function
+
+        @it("works out progress marks from the server's list")
+        function _()
+            marks = books.marksFrom([
+                { "libraryItemId": "half", "progress": 0.5, "isFinished": false },
+                { "libraryItemId": "done", "progress": 1, "isFinished": true },
+                { "libraryItemId": "unsynced", "progress": 0, "currentTime": 600, "duration": 6000, "isFinished": false },
+                { "libraryItemId": "none", "progress": 0, "currentTime": 0, "duration": 6000, "isFinished": false }
+            ])
+            m.assertEqual(Int(marks.half.p * 100), 50)
+            m.assertTrue(marks.done.f)
+            m.assertEqual(Int(marks.unsynced.p * 100), 10)
+            m.assertFalse(marks.doesExist("none"))
+            m.assertEqual(books.marksFrom(invalid).count(), 0)
         end function
 
         @it("decides what marking a book does")

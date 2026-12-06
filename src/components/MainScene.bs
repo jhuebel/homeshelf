@@ -16,6 +16,12 @@ sub init()
     m.mini = m.top.findNode("mini")
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
+    m.upNext = invalid
+    m.upNextLeft = 0
+    m.upNextDialog = invalid
+    m.upNextTimer = m.top.findNode("upNextTimer")
+    m.upNextTimer.observeField("fire", "onUpNextTick")
+    m.player.observeFieldScoped("ended", "onBookEnded")
     m.optionTarget = invalid
     m.optionChoices = []
     m.toast = m.top.findNode("toast")
@@ -161,6 +167,94 @@ end sub
 
 sub onNavigate(event as object)
     navigate(event.getData())
+end sub
+
+' ---- up next: when a book ends, offer the next one in its series
+
+sub onBookEnded(event as object)
+    info = event.getData()
+    if info.series = invalid or info.series.count() = 0 or info.libraryId = "" then return
+    series = info.series[0]
+    path = "/api/libraries/" + info.libraryId + "/items?filter=" + books.filterValue("series", series.id) + "&sort=sequence&limit=200&page=0&minified=1"
+    sendRequest(m.api, "get", { "path": path, "itemId": info.itemId, "seriesName": series.name }, "onSeriesBooks")
+end sub
+
+sub onSeriesBooks(event as object)
+    response = event.getData()
+    if not response.ok then return
+    params = event.getRoSGNode().params
+    following = books.nextInSeries(response.data.results, params.itemId)
+    if following = invalid then return
+    label = books.metadataText(following, "title")
+    number = books.sequenceIn(books.metadataText(following, "seriesName"), params.seriesName)
+    if number <> "" then label = tr("Book") + " " + number + ": " + label
+    m.upNext = { "itemId": following.id, "title": label, "series": params.seriesName }
+    showUpNext()
+end sub
+
+sub showUpNext()
+    m.upNextLeft = 10
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Up following in") + " " + m.upNext.series
+    dialog.message = [m.upNext.title, upNextText()]
+    dialog.buttons = [tr("Play now"), tr("Not now")]
+    dialog.observeField("buttonSelected", "onUpNextChoice")
+    dialog.observeField("wasClosed", "onUpNextClosed")
+    m.upNextDialog = dialog
+    m.top.dialog = dialog
+    m.upNextTimer.control = "start"
+end sub
+
+function upNextText() as string
+    return tr("Starting in") + " " + m.upNextLeft.toStr() + " s"
+end function
+
+sub onUpNextTick()
+    if m.upNextDialog = invalid
+        m.upNextTimer.control = "stop"
+        return
+    end if
+    m.upNextLeft = m.upNextLeft - 1
+    if m.upNextLeft <= 0
+        playUpNext()
+    else
+        m.upNextDialog.message = [m.upNext.title, upNextText()]
+    end if
+end sub
+
+sub onUpNextChoice(event as object)
+    if event.getRoSGNode().buttonSelected = 0
+        playUpNext()
+    else
+        endUpNext()
+    end if
+end sub
+
+sub onUpNextClosed()
+    m.upNextTimer.control = "stop"
+    m.upNextDialog = invalid
+end sub
+
+sub endUpNext()
+    m.upNextTimer.control = "stop"
+    if m.upNextDialog <> invalid
+        dialog = m.upNextDialog
+        m.upNextDialog = invalid
+        dialog.close = true
+    end if
+end sub
+
+sub playUpNext()
+    following = m.upNext
+    endUpNext()
+    if following = invalid then return
+    screen = topScreen()
+    ' already on the player: just start the following book there; otherwise open it
+    if screen <> invalid and screen.subtype() = "NowPlayingScreen"
+        m.player.callFunc("start", { "itemId": following.itemId, "resumeAt": -1 })
+    else
+        navigate({ "screen": "play", "itemId": following.itemId, "resumeAt": -1 })
+    end if
 end sub
 
 sub showToast(text as string)

@@ -404,6 +404,11 @@ def make_avatars():
     q.rect(12, 28, 40, 30, CREAM, 6)
     q.circle(32, 42, 5, fill=INK)
     lock.resize((64, 64), Image.LANCZOS).save(ROOT / "src" / "images" / "lock.png")
+    tick = Image.new("RGBA", (64 * SS, 64 * SS), (0, 0, 0, 0))
+    q = Pen(tick)
+    q.circle(32, 32, 30, fill=GOLD)
+    q.line([(18, 33), (28, 44), (47, 21)], INK, 8)
+    tick.resize((64, 64), Image.LANCZOS).save(ROOT / "src" / "images" / "check.png")
     print("wrote", count, "avatars, the add-user tile and the lock")
 
 
