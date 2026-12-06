@@ -11,7 +11,7 @@
     <!-- holds focus so remote keys reach this screen -->
     <Group id="keys" focusable="true" />
     <Wash id="wash" />
-    <Poster id="cover" translation="[120,150]" width="680" height="560" loadDisplayMode="scaleToFit" />
+    <Poster id="cover" translation="[120,110]" width="680" height="420" loadDisplayMode="scaleToFit" />
     <LayoutGroup translation="[880,190]" itemSpacings="[10]">
       <Label id="title" width="940" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
       <Label id="series" width="940" font="font:SmallSystemFont" color="0xFFD54FFF" />
@@ -21,7 +21,7 @@
       <Label id="progress" width="940" font="font:SmallSystemFont" color="0xFFD54FFF" />
       <Label id="description" width="940" wrap="true" maxLines="8" font="font:SmallestSystemFont" />
     </LayoutGroup>
-    <Group id="actions" translation="[180,750]" />
+    <Group id="actions" translation="[180,556]" />
     <Label id="status" translation="[880,600]" width="940" wrap="true" maxLines="2" />
   </children>
 </component>

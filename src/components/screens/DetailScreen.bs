@@ -12,6 +12,7 @@ sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.choices = []
     m.index = 0
+    m.title_ = ""
 end sub
 
 sub onFocus()
@@ -58,18 +59,10 @@ sub onItem(event as object)
     m.description.text = books.plainText(books.metadataText(item, "description"))
 
     saved = item.userMediaProgress
-    m.choices = []
-    m.progress.text = ""
-    if saved <> invalid and saved.isFinished = true
-        m.progress.text = tr("Finished")
-        m.choices.push({ title: tr("Play again"), resumeAt: 0 })
-    else if saved <> invalid and saved.currentTime <> invalid and saved.currentTime >= 1
-        m.progress.text = playback.formatTime(saved.currentTime) + " " + tr("listened") + "   -   " + books.durationText(duration - saved.currentTime) + " " + tr("left")
-        m.choices.push({ title: tr("Resume"), resumeAt: -1 })
-        m.choices.push({ title: tr("Start from the beginning"), resumeAt: 0 })
-    else
-        m.choices.push({ title: tr("Play"), resumeAt: -1 })
-    end if
+    words = bookWords()
+    m.progress.text = books.progressLine(saved, duration, words)
+    m.choices = books.actionChoices(saved, words, item)
+    m.title_ = books.metadataText(item, "title")
 
     m.actions.removeChildrenIndex(m.actions.getChildCount(), 0)
     ' stacked under the cover, all the same width
@@ -79,7 +72,7 @@ sub onItem(event as object)
         pill.minWidth = 560
         pill.text = choice.title
         pill.translation = [0, y]
-        y = y + 84
+        y = y + 76
     end for
     if m.index >= m.choices.count() then m.index = 0
     paint()
@@ -89,6 +82,19 @@ sub paint()
     for i = 0 to m.actions.getChildCount() - 1
         m.actions.getChild(i).lit = i = m.index
     end for
+end sub
+
+function bookWords() as object
+    return {
+        "play": tr("Play"), "resume": tr("Resume"), "startOver": tr("Start from the beginning"), "playAgain": tr("Play again"),
+        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"),
+        "goSeries": tr("Go to series"), "goAuthor": tr("Go to author"),
+        "finished": tr("Finished"), "listened": tr("listened"), "left": tr("left")
+    }
+end function
+
+sub markBook()
+    m.top.navigate = { "screen": "toggleFinished", "itemId": m.top.params.itemId, "title": m.title_ }
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -103,7 +109,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         paint()
     else if key = "OK" and m.choices.count() > 0
         choice = m.choices[m.index]
-        m.top.navigate = { "screen": "play", "itemId": m.top.params.itemId, "resumeAt": choice.resumeAt }
+        if choice.doesExist("mark")
+            markBook()
+        else if choice.doesExist("go")
+            m.top.navigate = choice.go
+        else
+            m.top.navigate = { "screen": "play", "itemId": m.top.params.itemId, "resumeAt": choice.resumeAt }
+        end if
     else
         return false
     end if

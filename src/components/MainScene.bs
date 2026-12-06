@@ -1,5 +1,6 @@
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
+import "pkg:/source/lib/Books.bs"
 
 sub init()
     ' every screen sits on the same dark background unless it draws its own
@@ -15,6 +16,12 @@ sub init()
     m.mini = m.top.findNode("mini")
     m.mini.player = m.player
     m.miniKeys = m.top.findNode("miniKeys")
+    m.optionTarget = invalid
+    m.optionChoices = []
+    m.toast = m.top.findNode("toast")
+    m.toastText = m.top.findNode("toastText")
+    m.toastTimer = m.top.findNode("toastTimer")
+    m.toastTimer.observeField("fire", "hideToast")
     m.sidebar = m.top.findNode("sidebar")
     m.sidebar.observeField("chosen", "onSidebarChosen")
     m.sidebar.observeField("closed", "onSidebarClosed")
@@ -156,7 +163,104 @@ sub onNavigate(event as object)
     navigate(event.getData())
 end sub
 
+sub showToast(text as string)
+    m.toastText.text = text
+    m.toast.visible = true
+    m.toastTimer.control = "stop"
+    m.toastTimer.control = "start"
+end sub
+
+sub hideToast()
+    m.toast.visible = false
+end sub
+
+' ---- the * dialog: the same choices as the book's page
+
+sub showBookOptions(target as object)
+    m.optionTarget = target
+    sendRequest(m.api, "get", { "path": "/api/items/" + target.itemId + "?expanded=1&include=progress" }, "onBookOptions")
+end sub
+
+function bookWords() as object
+    return {
+        "play": tr("Play"), "resume": tr("Resume"), "startOver": tr("Start from the beginning"), "playAgain": tr("Play again"),
+        "markFinished": tr("Mark as finished"), "markNotFinished": tr("Mark as not finished"),
+        "goSeries": tr("Go to series"), "goAuthor": tr("Go to author"),
+        "finished": tr("Finished"), "listened": tr("listened"), "left": tr("left")
+    }
+end function
+
+sub onBookOptions(event as object)
+    response = event.getData()
+    if not response.ok
+        showToast(messages.forError(response.error))
+        return
+    end if
+    item = response.data
+    duration = 0
+    if item.media <> invalid and item.media.duration <> invalid then duration = item.media.duration
+    words = bookWords()
+    m.optionChoices = books.actionChoices(item.userMediaProgress, words, item)
+    titles = []
+    for each choice in m.optionChoices
+        titles.push(choice.title)
+    end for
+    titles.push(tr("Cancel"))
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = m.optionTarget.title
+    line = books.progressLine(item.userMediaProgress, duration, words)
+    if line <> "" then dialog.message = [line]
+    dialog.buttons = titles
+    dialog.observeField("buttonSelected", "onBookOption")
+    m.top.dialog = dialog
+end sub
+
+sub onBookOption(event as object)
+    dialog = event.getRoSGNode()
+    index = dialog.buttonSelected
+    dialog.close = true
+    if index >= m.optionChoices.count() then return
+    choice = m.optionChoices[index]
+    if choice.doesExist("mark")
+        toggleFinished(m.optionTarget)
+    else if choice.doesExist("go")
+        navigate(choice.go)
+    else
+        navigate({ "screen": "play", "itemId": m.optionTarget.itemId, "resumeAt": choice.resumeAt })
+    end if
+end sub
+
+' Screens ask for this with navigate: mark a book finished, or not finished if it is already.
+sub toggleFinished(target as object)
+    sendRequest(m.api, "toggleFinished", { "itemId": target.itemId, "title": target.title }, "onToggled")
+end sub
+
+sub onToggled(event as object)
+    response = event.getData()
+    if not response.ok
+        showToast(messages.forError(response.error))
+        return
+    end if
+    title = event.getRoSGNode().params.title
+    if response.data.isFinished
+        showToast(title + ": " + tr("marked as finished"))
+    else
+        showToast(title + ": " + tr("marked as not finished, and back at the start"))
+    end if
+    ' lists and the detail screen show the new state straight away
+    screen = topScreen()
+    if screen <> invalid then screen.callFunc("refresh", invalid)
+end sub
+
 sub navigate(target as object)
+    if target.screen = "toggleFinished"
+        toggleFinished(target)
+        return
+    end if
+    if target.screen = "bookOptions"
+        showBookOptions(target)
+        return
+    end if
     if target.screen = "library"
         screen = pushScreen("LibraryScreen")
         screen.api = m.api

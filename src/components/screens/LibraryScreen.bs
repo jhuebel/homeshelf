@@ -125,6 +125,16 @@ sub refresh(unused as dynamic)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options" and m.content <> invalid
+        index = m.grid.itemFocused
+        if index >= 0 and index < m.content.getChildCount()
+            node = m.content.getChild(index)
+            if books.isBookNode(node)
+                m.top.navigate = { "screen": "bookOptions", "itemId": node.id, "title": node.title }
+                return true
+            end if
+        end if
+    end if
     if press and key = "back"
         m.top.closed = true
         return true

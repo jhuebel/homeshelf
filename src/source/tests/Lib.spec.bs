@@ -191,6 +191,65 @@ namespace tests
             m.assertEqual(books.authorsOf(invalid, "and others"), "")
         end function
 
+        @it("offers the right choices for a book")
+        function _()
+            words = { "play": "Play", "resume": "Resume", "startOver": "Start over", "playAgain": "Play again", "markFinished": "Mark finished", "markNotFinished": "Mark not finished", "finished": "Finished", "listened": "listened", "left": "left" }
+            fresh = books.actionChoices(invalid, words)
+            m.assertEqual(fresh.count(), 2)
+            m.assertEqual(fresh[0].title, "Play")
+            m.assertEqual(fresh[1].title, "Mark finished")
+            started = books.actionChoices({ "currentTime": 600, "isFinished": false }, words)
+            m.assertEqual(started.count(), 3)
+            m.assertEqual(started[0].title, "Resume")
+            m.assertEqual(started[1].title, "Start over")
+            done = books.actionChoices({ "currentTime": 600, "isFinished": true }, words)
+            m.assertEqual(done[0].title, "Play again")
+            m.assertEqual(done[1].title, "Mark not finished")
+            m.assertTrue(done[1].doesExist("mark"))
+        end function
+
+        @it("offers going to a book's series and authors")
+        function _()
+            words = { "play": "Play", "resume": "Resume", "startOver": "Start over", "playAgain": "Again", "markFinished": "Mark", "markNotFinished": "Unmark", "goSeries": "Go to series", "goAuthor": "Go to author" }
+            item = { "libraryId": "lib1", "media": { "metadata": {
+                "series": [{ "id": "s1", "name": "Saga" }],
+                "authors": [{ "id": "a1", "name": "One" }, { "id": "a2", "name": "Two" }]
+            } } }
+            choices = books.actionChoices(invalid, words, item)
+            titles = []
+            for each choice in choices
+                titles.push(choice.title)
+            end for
+            m.assertEqual(titles.join("|"), "Play|Go to series|Go to author: One|Go to author: Two|Mark")
+            m.assertEqual(choices[1].go.sort, "sequence")
+            m.assertEqual(choices[1].go.libraryId, "lib1")
+            m.assertEqual(choices[2].go.kind, "books")
+            alone = books.actionChoices(invalid, words, { "libraryId": "lib1", "media": { "metadata": { "authors": [], "series": [] } } })
+            m.assertEqual(alone.count(), 2)
+        end function
+
+        @it("shortens long names in the go-to labels")
+        function _()
+            m.assertEqual(books.goLabel("Go to author", "Anyone", 1), "Go to author")
+            m.assertEqual(books.goLabel("Go to author", "Brandon Sanderson and Friends Ltd", 2), "Go to author: Brandon Sanderson and F...")
+        end function
+
+        @it("describes progress")
+        function _()
+            words = { "finished": "Finished", "listened": "listened", "left": "left" }
+            m.assertEqual(books.progressLine(invalid, 7200, words), "")
+            m.assertEqual(books.progressLine({ "isFinished": true }, 7200, words), "Finished")
+            m.assertEqual(books.progressLine({ "currentTime": 3600 }, 7200, words), "1:00:00 listened   -   1 h 0 min left")
+        end function
+
+        @it("decides what marking a book does")
+        function _()
+            m.assertTrue(books.nextFinished(invalid))
+            m.assertTrue(books.nextFinished({ "isFinished": false }))
+            m.assertTrue(books.nextFinished({ "currentTime": 5 }))
+            m.assertFalse(books.nextFinished({ "isFinished": true }))
+        end function
+
         @it("makes initials for authors without a photo")
         function _()
             m.assertEqual(books.initials("Anne Bishop"), "AB")

@@ -1,3 +1,5 @@
+import "pkg:/source/lib/Playback.bs"
+
 ' Turning server data into what the screens show.
 namespace books
 
@@ -145,6 +147,60 @@ namespace books
         return rest.trim()
     end function
 
+    ' What you can do with a book, given its saved progress (invalid if none).
+    ' words holds the translated texts. Each choice is { title, resumeAt } to play, or
+    ' { title, mark: true } to flip finished / not finished.
+    function actionChoices(saved as dynamic, words as object, item = invalid as dynamic) as object
+        choices = []
+        finished = saved <> invalid and saved.isFinished = true
+        started = saved <> invalid and saved.currentTime <> invalid and saved.currentTime >= 1
+        if finished
+            choices.push({ "title": words.playAgain, "resumeAt": 0 })
+        else if started
+            choices.push({ "title": words.resume, "resumeAt": -1 })
+            choices.push({ "title": words.startOver, "resumeAt": 0 })
+        else
+            choices.push({ "title": words.play, "resumeAt": -1 })
+        end if
+        ' going to the series and authors: { title, go } where go is a navigation target
+        if item <> invalid and item.libraryId <> invalid
+            allSeries = books.namedList(item, "series")
+            for each entry in allSeries
+                choices.push({ "title": books.goLabel(words.goSeries, entry.name, allSeries.count()), "go": books.seriesTarget(item.libraryId, entry.id, entry.name) })
+            end for
+            people = books.namedList(item, "authors")
+            for each entry in people
+                choices.push({ "title": books.goLabel(words.goAuthor, entry.name, people.count()), "go": books.authorTarget(item.libraryId, entry.id, entry.name) })
+            end for
+        end if
+        if finished
+            choices.push({ "title": words.markNotFinished, "mark": true })
+        else
+            choices.push({ "title": words.markFinished, "mark": true })
+        end if
+        return choices
+    end function
+
+    ' "5:29:28 listened - 7 h 0 min left", "Finished", or "" for a book not started.
+    function progressLine(saved as dynamic, duration as float, words as object) as string
+        if saved = invalid then return ""
+        if saved.isFinished = true then return words.finished
+        if saved.currentTime = invalid or saved.currentTime < 1 then return ""
+        return playback.formatTime(saved.currentTime) + " " + words.listened + "   -   " + books.durationText(duration - saved.currentTime) + " " + words.left
+    end function
+
+    ' Marking toggles: a finished book becomes not finished, anything else becomes finished.
+    function nextFinished(progress as dynamic) as boolean
+        if progress = invalid then return true
+        return not (progress.isFinished = true)
+    end function
+
+    ' True for a book tile (series, author and collection tiles carry a "kind").
+    function isBookNode(node as dynamic) as boolean
+        if node = invalid then return false
+        return not node.hasField("kind") and node.id <> ""
+    end function
+
     ' Up to two capital letters for a name: "Anne Bishop" gives "AB".
     function initials(name as string) as string
         parts = name.trim().split(" ")
@@ -181,21 +237,43 @@ namespace books
         return node
     end function
 
+    ' A grid of one series' books, in series order.
+    function seriesTarget(libraryId as string, id as string, name as string) as object
+        return { "screen": "library", "libraryId": libraryId, "name": name, "kind": "books", "filter": books.filterValue("series", id), "sort": "sequence", "seriesName": name }
+    end function
+
+    ' A grid of one author's books, by title.
+    function authorTarget(libraryId as string, id as string, name as string) as object
+        return { "screen": "library", "libraryId": libraryId, "name": name, "kind": "books", "filter": books.filterValue("authors", id) }
+    end function
+
+    ' Series or authors named in a book's details, as a list of { id, name }.
+    function namedList(item as dynamic, key as string) as object
+        found = []
+        if item = invalid or item.media = invalid or item.media.metadata = invalid then return found
+        entries = item.media.metadata[key]
+        if entries = invalid then return found
+        for each entry in entries
+            if entry.id <> invalid and entry.name <> invalid and entry.name <> "" then found.push({ "id": entry.id, "name": entry.name })
+        end for
+        return found
+    end function
+
+    ' "Go to author", or "Go to author: Name" when there are several so they can be told apart.
+    function goLabel(prefix as string, name as string, count as integer) as string
+        if count < 2 then return prefix
+        shown = name
+        if shown.len() > 24 then shown = shown.left(23) + "..."
+        return prefix + ": " + shown
+    end function
+
     ' Where selecting a tile leads.
     function target(node as object, libraryId as string) as object
         if not node.hasField("kind") then return { "screen": "detail", "itemId": node.id }
-        result = { "screen": "library", "libraryId": libraryId, "name": node.name, "kind": "books" }
-        if node.kind = "series"
-            result["filter"] = books.filterValue("series", node.id)
-            result["sort"] = "sequence"
-            result["seriesName"] = node.name
-        else if node.kind = "authors"
-            result["filter"] = books.filterValue("authors", node.id)
-        else
-            result["kind"] = "collection"
-            result["collectionId"] = node.id
-        end if
-        return result
+        if node.kind = "series" then return books.seriesTarget(libraryId, node.id, node.name)
+        if node.kind = "authors" then return books.authorTarget(libraryId, node.id, node.name)
+        ' anything else with a kind is a collection
+        return { "screen": "library", "libraryId": libraryId, "name": node.name, "kind": "collection", "collectionId": node.id }
     end function
 
     ' One cell for a RowList or MarkupGrid.

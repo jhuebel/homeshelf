@@ -3,6 +3,7 @@
 import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Pin.bs"
+import "pkg:/source/lib/Books.bs"
 
 sub init()
     m.port = CreateObject("roMessagePort")
@@ -43,6 +44,7 @@ function handle(op as string, params as object) as object
     if op = "removePin" then return removePin(params)
     if op = "resetPin" then return resetPin(params)
     if op = "setAvatar" then return setAvatar(params)
+    if op = "toggleFinished" then return toggleFinished(params)
     if op = "delete" then return authorized("DELETE", params.path, "")
     if op = "setLibrary" then return setLibrary(params)
     if op = "get" then return authorized("GET", params.path, "")
@@ -79,6 +81,23 @@ function libraryChoice() as string
 end function
 
 ' ---- operations
+
+' Mark a book finished, or not finished if it already is. Not finished also puts the
+' listening position back to the start; that is how Audiobookshelf treats it.
+function toggleFinished(params as object) as object
+    path = "/api/me/progress/" + params.itemId
+    current = authorized("GET", path, "")
+    progress = invalid
+    if current.ok
+        progress = current.data
+    else if current.error <> "http404"
+        return current
+    end if
+    finished = books.nextFinished(progress)
+    result = authorized("PATCH", path, FormatJson({ "isFinished": finished }))
+    if not result.ok then return result
+    return success({ "isFinished": finished })
+end function
 
 function setAvatar(params as object) as object
     if m.account = invalid then return failure("noAccount")

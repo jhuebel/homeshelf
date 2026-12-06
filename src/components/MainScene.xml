@@ -11,6 +11,11 @@
     <MiniPlayer id="mini" translation="[1260,30]" visible="false" />
     <Group id="miniKeys" focusable="true" />
     <Sidebar id="sidebar" visible="false" />
+    <Group id="toast" visible="false">
+      <Rectangle id="toastBack" translation="[460,930]" width="1000" height="80" color="0x181824F2" />
+      <Label id="toastText" translation="[460,930]" width="1000" height="80" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" />
+    </Group>
+    <Timer id="toastTimer" duration="3" />
     <Timer id="exitTimer" duration="1" />
     <Label id="message" translation="[160,440]" width="1600" horizAlign="center" wrap="true" maxLines="3" />
     <LabelList id="retryMenu" translation="[710,620]" itemSize="[500,64]" visible="false" />

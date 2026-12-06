@@ -124,6 +124,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.closed = true
         return true
     end if
+    if key = "options" and m.inResults and m.rows.content <> invalid
+        selected = m.rows.rowItemFocused
+        if selected <> invalid and selected.count() = 2 and selected[0] >= 0
+            node = m.rows.content.getChild(selected[0]).getChild(selected[1])
+            if books.isBookNode(node)
+                m.top.navigate = { "screen": "bookOptions", "itemId": node.id, "title": node.title }
+                return true
+            end if
+        end if
+    end if
     hasResults = m.rows.content <> invalid and m.rows.content.getChildCount() > 0
     if key = "right" and not m.inResults and hasResults
         m.inResults = true

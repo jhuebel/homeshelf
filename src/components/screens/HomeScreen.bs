@@ -40,7 +40,7 @@ sub onAccount()
     where = tr("remote")
     if account.isLocal then where = tr("home network")
     m.who = account.username + "  -  " + where
-    m.server.text = m.who + "        " + tr("Left: menu")
+    m.server.text = m.who + "        " + tr("Left: menu") + "     " + tr("*: options")
     m.status.text = tr("Loading...")
     sendRequest(m.top.api, "get", { "path": "/api/libraries" }, "onLibraries")
 end sub
@@ -74,7 +74,7 @@ end sub
 sub useLibrary(library as object)
     m.library = library
     m.top.libraryId = library.id
-    m.server.text = library.name + "   -   " + m.who + "        " + tr("Left: menu")
+    m.server.text = library.name + "   -   " + m.who + "        " + tr("Left: menu") + "     " + tr("*: options")
     clearDetails()
     m.hasShelves = false
     m.rows.content = invalid
@@ -220,3 +220,18 @@ sub onBookSelected()
     m.keepId = item.id
     m.top.navigate = books.target(item, m.library.id)
 end sub
+
+' * opens the choices for the highlighted book: play, resume, or mark finished.
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options" and m.hasShelves and m.rows.hasFocus()
+        selected = m.rows.rowItemFocused
+        if selected <> invalid and selected.count() = 2 and selected[0] >= 0
+            item = m.rows.content.getChild(selected[0]).getChild(selected[1])
+            if books.isBookNode(item)
+                m.top.navigate = { "screen": "bookOptions", "itemId": item.id, "title": item.title }
+                return true
+            end if
+        end if
+    end if
+    return false
+end function
