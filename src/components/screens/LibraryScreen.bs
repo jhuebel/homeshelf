@@ -24,13 +24,48 @@ end sub
 sub onParams()
     m.top.findNode("heading").text = m.top.params.name
     m.kind = m.top.params.kind
+    applyLayout()
     m.status.text = tr("Loading...")
-    ' book tiles show how far through each book you are, so ask for that first
-    if showsBooks()
+    ' book and series tiles show how far through you are, so ask for that first
+    if showsBooks() or m.kind = "series"
         sendRequest(m.top.api, "marks", {}, "onMarksLoaded")
     else
         loadPage(0)
     end if
+end sub
+
+' Lay the screen out the way the user chose: a grid of 4, 5 or 6 columns, or, for books, a list.
+' Series, author and collection tiles are always a grid.
+sub applyLayout()
+    view = "grid"
+    columns = 6
+    if m.top.settings <> invalid
+        if m.top.settings.libraryView <> invalid then view = m.top.settings.libraryView
+        if m.top.settings.gridColumns <> invalid then columns = m.top.settings.gridColumns
+    end if
+    if view = "list" and showsBooks()
+        m.grid.itemComponentName = "BookRow"
+        m.grid.numColumns = 1
+        m.grid.numRows = 7
+        m.grid.itemSize = [1700, 112]
+        m.grid.itemSpacing = [0, 12]
+        ' each row draws its own highlight
+        m.grid.drawFocusFeedback = false
+        return
+    end if
+    sizes = {
+        "4": { "tile": [330, 410], "gap": [80, 36] },
+        "5": { "tile": [290, 370], "gap": [62, 36] },
+        "6": { "tile": [240, 320], "gap": [44, 40] }
+    }
+    chosen = sizes[columns.toStr()]
+    if chosen = invalid then chosen = sizes["6"]
+    m.grid.drawFocusFeedback = true
+    m.grid.itemComponentName = "CoverItem"
+    m.grid.numColumns = columns
+    m.grid.numRows = 2
+    m.grid.itemSize = chosen.tile
+    m.grid.itemSpacing = chosen.gap
 end sub
 
 function showsBooks() as boolean
@@ -52,6 +87,7 @@ sub onMarksRefreshed(event as object)
         node = m.content.getChild(i)
         if node.id <> ""
             mark = m.marks[node.id]
+            if node.hasField("bookIds") then mark = books.seriesProgress(node.bookIds, m.marks)
             far = 0.0
             done = false
             if mark <> invalid
@@ -85,7 +121,8 @@ function pagePath(page as string) as string
     if m.kind = "collection" then return "/api/collections/" + params.collectionId
     path = "/api/libraries/" + params.libraryId
     paging = "?limit=" + m.pageSize.toStr() + "&page=" + page
-    if m.kind = "series" then return path + "/series" + paging + "&sort=name&minified=1"
+    ' every series at once, so they can be put in natural order ("Book 2" before "Book 10")
+    if m.kind = "series" then return path + "/series?limit=2000&page=0&sort=name&minified=1"
     if m.kind = "authors" then return path + "/authors" + paging + "&sort=name"
     if m.kind = "collections" then return path + "/collections" + paging
     sort = "media.metadata.title"
@@ -96,6 +133,11 @@ function pagePath(page as string) as string
 end function
 
 function tileFor(entry as object, baseUrl as string) as object
+    if m.kind = "series"
+        node = books.groupNode(m.kind, entry, baseUrl)
+        books.applySeriesMark(node, entry, m.marks)
+        return node
+    end if
     if m.kind <> "books" and m.kind <> "collection" then return books.groupNode(m.kind, entry, baseUrl)
     node = books.itemNode(entry, baseUrl, m.marks)
     seriesName = m.top.params.seriesName
@@ -122,6 +164,10 @@ sub onPage(event as object)
     else
         entries = response.data.results
         total = response.data.total
+        if m.kind = "series"
+            entries = books.sortNaturally(entries)
+            total = entries.count()
+        end if
     end if
     if m.total < 0
         m.total = total
@@ -155,7 +201,7 @@ end sub
 
 sub onFocused()
     updateCount()
-    if m.kind = "collection" then return
+    if m.kind = "collection" or m.kind = "series" then return
     for each page in books.pagesAround(m.grid.itemFocused, m.total, m.pageSize, 18)
         loadPage(page)
     end for
@@ -168,7 +214,7 @@ sub onSelected()
 end sub
 
 sub refresh(unused as dynamic)
-    if showsBooks() and m.top.api <> invalid then sendRequest(m.top.api, "marks", {}, "onMarksRefreshed")
+    if (showsBooks() or m.kind = "series") and m.top.api <> invalid then sendRequest(m.top.api, "marks", {}, "onMarksRefreshed")
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

@@ -7,6 +7,7 @@ sub init()
     for each id in ["barBack", "barFill", "check"]
         m[id] = m.top.findNode(id)
     end for
+    m.box = 240
     m.progress = 0.0
     m.finished = false
     m.initials = m.top.findNode("initials")
@@ -25,15 +26,15 @@ sub layoutMarks()
     m.check.visible = false
     if m.poster.loadStatus <> "ready" then return
     if not m.finished and m.progress <= 0 then return
-    width = 240.0
-    height = 240.0
+    width = m.box * 1.0
+    height = m.box * 1.0
     if m.poster.bitmapWidth > 0 and m.poster.bitmapHeight > 0
         ratio = m.poster.bitmapWidth / m.poster.bitmapHeight
-        if ratio < 1 then width = 240 * ratio
-        if ratio > 1 then height = 240 / ratio
+        if ratio < 1 then width = m.box * ratio
+        if ratio > 1 then height = m.box / ratio
     end if
-    left = (240 - width) / 2
-    top = (240 - height) / 2
+    left = (m.box - width) / 2
+    top = (m.box - height) / 2
     if m.finished
         m.check.translation = [left + width - 38, top + 4]
         m.check.visible = true
@@ -45,6 +46,20 @@ sub layoutMarks()
         m.barBack.visible = true
         m.barFill.visible = true
     end if
+end sub
+
+' Tiles come in several sizes (the number of columns is a setting): the picture area is a
+' square as wide as the tile, and the title sits under it.
+sub onSize()
+    if m.top.width <= 0 then return
+    m.box = Int(m.top.width)
+    for each node in [m.placeholder, m.initials, m.poster]
+        node.width = m.box
+        node.height = m.box
+    end for
+    m.title.translation = [0, m.box + 8]
+    m.title.width = m.box
+    if m.box >= 290 then m.title.font = "font:SmallSystemFont" else m.title.font = "font:SmallestSystemFont"
 end sub
 
 sub onContent()

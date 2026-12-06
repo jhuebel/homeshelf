@@ -36,6 +36,7 @@ sub openSidebar()
     else
         entries.push({ "action": "setpin", "title": tr("Set a PIN") })
     end if
+    entries.push({ "action": "settings", "title": tr("Settings") })
     entries.push({ "action": "signout", "title": tr("Sign out") })
     sections.push({ "title": m.account.username, "entries": entries })
 
@@ -85,6 +86,8 @@ sub onSidebarChosen(event as object)
         navigate({ "screen": "search", "libraryId": libraryId })
     else if action = "stats"
         navigate({ "screen": "stats" })
+    else if action = "settings"
+        navigate({ "screen": "settings" })
     else
         kind = action
         name = entry.title

@@ -1,0 +1,30 @@
+' The settings that follow a user: how the library is laid out. Stored on the account, so each
+' person on a shared Roku keeps their own. JSON keys are quoted so their case survives.
+namespace prefs
+
+    function defaults() as object
+        return { "libraryView": "grid", "gridColumns": 6 }
+    end function
+
+    ' True for a setting that exists and a value it accepts.
+    function isValid(key as string, value as dynamic) as boolean
+        ' comparing a string with a number is an error in BrightScript, so check the type first
+        kind = type(value)
+        isText = kind = "String" or kind = "roString"
+        isNumber = kind = "Integer" or kind = "roInt" or kind = "roInteger"
+        if key = "libraryView" then return isText and (value = "grid" or value = "list")
+        if key = "gridColumns" then return isNumber and (value = 4 or value = 5 or value = 6)
+        return false
+    end function
+
+    ' The user's settings with a default for anything unset or not understood.
+    function of(account as dynamic) as object
+        result = prefs.defaults()
+        if account = invalid or account.settings = invalid then return result
+        for each key in result
+            if account.settings[key] <> invalid and prefs.isValid(key, account.settings[key]) then result[key] = account.settings[key]
+        end for
+        return result
+    end function
+
+end namespace

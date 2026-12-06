@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SettingsScreen" extends="Group">
+  <interface>
+    <field id="api" type="node" />
+    <!-- the signed-in user's settings and name, set before the screen is shown -->
+    <field id="settings" type="assocarray" onChange="onSettings" />
+    <field id="username" type="string" onChange="onUsername" />
+    <!-- { key, value } after the user changes a setting -->
+    <field id="changed" type="assocarray" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+    <function name="refresh" />
+  </interface>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x101014FF" />
+    <BrandPanel />
+    <Label id="heading" translation="[926,100]" width="874" font="font:LargeBoldSystemFont" />
+    <Label id="userSection" translation="[926,214]" width="874" font="font:SmallBoldSystemFont" color="0x8A8AA6FF" />
+    <MarkupList
+      id="list"
+      translation="[926,254]"
+      itemComponentName="SettingRow"
+      itemSize="[874,104]"
+      itemSpacing="[0,14]"
+      numRows="6"
+      vertFocusAnimationStyle="floatingFocus"
+      wrap="false"
+      drawFocusFeedback="false" />
+  </children>
+</component>

@@ -4,6 +4,7 @@ import "pkg:/source/lib/Urls.bs"
 import "pkg:/source/lib/Accounts.bs"
 import "pkg:/source/lib/Pin.bs"
 import "pkg:/source/lib/Books.bs"
+import "pkg:/source/lib/Prefs.bs"
 
 sub init()
     m.port = CreateObject("roMessagePort")
@@ -45,6 +46,7 @@ function handle(op as string, params as object) as object
     if op = "removePin" then return removePin(params)
     if op = "resetPin" then return resetPin(params)
     if op = "setAvatar" then return setAvatar(params)
+    if op = "setSetting" then return setSetting(params)
     if op = "marks" then return loadMarks()
     if op = "toggleFinished" then return toggleFinished(params)
     if op = "markNotStarted" then return markNotStarted(params)
@@ -74,7 +76,8 @@ function accountSummary() as object
         "username": m.account.username,
         "serverUrl": m.baseUrl,
         "isLocal": m.baseUrl = m.account.localUrl,
-        "libraryId": libraryChoice()
+        "libraryId": libraryChoice(),
+        "settings": prefs.of(m.account)
     }
 end function
 
@@ -128,6 +131,17 @@ function setAvatar(params as object) as object
     m.account["avatar"] = params.avatar
     if not storeAccount() then return failure("storage")
     return success(accountSummary())
+end function
+
+' Change one of the user's settings. Anything that is not a known setting and value is refused.
+function setSetting(params as object) as object
+    if m.account = invalid then return failure("noAccount")
+    if not prefs.isValid(params.key, params.value) then return failure("badRequest")
+    current = prefs.of(m.account)
+    current[params.key] = params.value
+    m.account["settings"] = current
+    if not storeAccount() then return failure("storage")
+    return success(current)
 end function
 
 function setLibrary(params as object) as object
@@ -291,7 +305,7 @@ function signIn(params as object) as object
         "refreshToken": json.user.refreshToken
     }
     if existing <> invalid
-        for each key in ["libraryId", "avatar", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
+        for each key in ["libraryId", "avatar", "settings", "pinSalt", "pinHash", "pinFails", "pinLockUntil"]
             if existing[key] <> invalid then m.account[key] = existing[key]
         end for
     end if
