@@ -23,6 +23,8 @@
     <Poster uri="pkg:/images/afterglow_vignette.png" width="1920" height="1080" />
     <Group id="book" opacity="0">
       <Poster id="cover" width="160" height="230" loadDisplayMode="scaleToFit" />
+      <!-- with no book loaded, the Homeshelf shelf stands in for the cover -->
+      <Poster id="icon" uri="pkg:/images/afterglow_icon.png" translation="[0,40]" width="230" height="147" opacity="0.75" visible="false" />
       <Label id="title" translation="[200,10]" width="560" height="110" wrap="true" maxLines="2" vertAlign="bottom" font="font:MediumBoldSystemFont" color="0xE8E8F0FF" />
       <Label id="chapter" translation="[200,126]" width="560" height="34" font="font:SmallSystemFont" color="0xB8B8C4FF" />
       <Label id="left" translation="[200,164]" width="560" height="34" font="font:SmallSystemFont" color="0x8A8AA0FF" />

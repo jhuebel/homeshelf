@@ -65,14 +65,12 @@ sub onDeviceChanged(event as object)
     m.deviceSettings[change.key] = change.value
 end sub
 
-' Every 10 seconds: has nothing been pressed for long enough while a book plays?
+' Every 10 seconds: has nothing been pressed for long enough? That is true whatever is on
+' screen, because a still screen is what burns in, whether a book is playing, paused, or not loaded.
 sub checkIdle()
     if m.afterglow.visible then return
-    state = "idle"
-    status = m.player.status
-    if status <> invalid and status.state <> invalid then state = status.state
     idle = CreateObject("roDeviceInfo").TimeSinceLastKeypress()
-    if afterglow.shouldStart(idle, m.deviceSettings.screensaverMinutes, state, m.top.dialog <> invalid) then showAfterglow()
+    if afterglow.shouldStart(idle, m.deviceSettings.screensaverMinutes, m.top.dialog <> invalid) then showAfterglow()
 end sub
 
 sub showAfterglow()
@@ -81,8 +79,9 @@ sub showAfterglow()
     m.afterglow.visible = true
     m.afterglow.callFunc("begin")
     m.afterglow.setFocus(true)
+    ' a book (playing or paused) lends its colours; with none, the warm default ones are used
     book = m.player.book
-    if book <> invalid and book.paletteUrl <> invalid then sendRequest(m.api, "coverColors", { "url": book.paletteUrl }, "onCoverColors")
+    if book <> invalid and book.paletteUrl <> invalid and playerActive() then sendRequest(m.api, "coverColors", { "url": book.paletteUrl }, "onCoverColors")
 end sub
 
 sub onCoverColors(event as object)

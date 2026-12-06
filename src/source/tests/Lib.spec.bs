@@ -8,6 +8,7 @@ import "pkg:/source/lib/Prefs.bs"
 import "pkg:/source/lib/SidebarMenu.bs"
 import "pkg:/source/lib/Palette.bs"
 import "pkg:/source/lib/Afterglow.bs"
+import "pkg:/source/lib/ClockText.bs"
 
 namespace tests
 
@@ -612,13 +613,24 @@ namespace tests
 
         @describe("when it starts")
 
-        @it("starts only while a book plays, after the delay, with no dialog open")
+        @it("starts after the delay, whatever is on screen, but never over a dialog")
         function _()
-            m.assertTrue(afterglow.shouldStart(301, 5, "playing", false))
-            m.assertFalse(afterglow.shouldStart(299, 5, "playing", false))
-            m.assertFalse(afterglow.shouldStart(900, 5, "paused", false))
-            m.assertFalse(afterglow.shouldStart(900, 5, "playing", true))
-            m.assertFalse(afterglow.shouldStart(9000, 0, "playing", false))
+            m.assertTrue(afterglow.shouldStart(301, 5, false))
+            m.assertFalse(afterglow.shouldStart(299, 5, false))
+            m.assertFalse(afterglow.shouldStart(900, 5, true))
+            m.assertFalse(afterglow.shouldStart(9000, 0, false))
+        end function
+
+        @it("formats the time in 12 or 24 hour style")
+        function _()
+            midnight = CreateObject("roDateTime")
+            midnight.FromSeconds(0)
+            m.assertEqual(clocktext.format(midnight, true), "12:00 AM")
+            m.assertEqual(clocktext.format(midnight, false), "00:00")
+            afternoon = CreateObject("roDateTime")
+            afternoon.FromSeconds(13 * 3600 + 5 * 60)
+            m.assertEqual(clocktext.format(afternoon, true), "1:05 PM")
+            m.assertEqual(clocktext.format(afternoon, false), "13:05")
         end function
 
         @describe("palette")
