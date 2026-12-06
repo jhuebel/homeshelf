@@ -2,6 +2,7 @@
 ' While a load or seek is settling the player can report position 0, so until it catches
 ' up we show the target and send nothing to the server.
 import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Request.bs"
 
 sub init()
@@ -170,10 +171,14 @@ sub onSession(event as object)
     m.chapters = chapters
     m.session = { id: data.id, baseUrl: response.baseUrl, tracks: data.audioTracks }
     m.duration = data.duration
+    series = ""
+    if data.mediaMetadata <> invalid then series = books.seriesLine(data.mediaMetadata.series, tr("Book"))
     m.top.book = {
+        "series": series,
         "title": textOr(data.displayTitle, ""),
         "author": textOr(data.displayAuthor, ""),
-        "coverUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=600&format=jpeg",
+        "coverUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=800&format=jpeg",
+        "washUrl": response.baseUrl + "/api/items/" + m.itemId + "/cover?width=4&format=jpeg",
         "chapters": chapters
     }
 

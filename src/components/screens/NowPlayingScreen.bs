@@ -1,16 +1,17 @@
-' The full player. Down lists chapters; Up opens a menu for speed, sleep timer,
-' bookmarks and stop. All of them use the same side panel.
+' The full player: cover on the left, selectable controls on the right. Rows are the
+' progress bar (Left/Right skip), transport buttons, and settings. The remote's Play,
+' Rewind, Fast forward and Instant replay keys always work. Lists use one side panel.
 import "pkg:/source/lib/Playback.bs"
+import "pkg:/source/lib/Books.bs"
 import "pkg:/source/lib/Messages.bs"
 import "pkg:/source/lib/Request.bs"
 
 sub init()
-    for each id in ["cover", "title", "author", "chapter", "bar", "elapsed", "remaining", "total", "state", "settings", "panel", "panelHeading", "panelNote", "panelList", "keys"]
+    for each id in ["wash", "cover", "title", "author", "series", "chapter", "bar", "track", "knob", "elapsed", "remaining", "total", "state", "panel", "panelHeading", "panelNote", "panelList", "keys"]
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
     m.cover.initClientCertificates()
-    m.top.findNode("hints").text = tr("OK or Play: pause    Left/Right: -10 s / +30 s    Rewind/Forward: chapter    Down: chapters    Up: menu    Back: browse")
     m.panelList.observeField("itemSelected", "onPanelSelected")
     m.chapters = []
     m.items = []
@@ -18,7 +19,60 @@ sub init()
     m.sincePick = invalid
     m.bookmarks = []
     m.wired = false
+    setUpButtons()
     m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub setUpButtons()
+    m.rows = [[], ["previous", "back", "play", "forward", "next"], ["speed", "chapters", "bookmark", "sleep", "stop"]]
+    m.buttons = {}
+    for each row in m.rows
+        for each id in row
+            m.buttons[id] = m.top.findNode(id)
+        end for
+    end for
+    art = { previous: "previous_chapter", back: "skip_back", play: "pause", forward: "skip_forward", "next": "next_chapter", chapters: "chapters", bookmark: "bookmark", sleep: "moon", "stop": "stop" }
+    for each id in art
+        m.buttons[id].icon = "pkg:/images/" + art[id] + ".png"
+    end for
+    m.buttons.back.text = "10"
+    m.buttons.forward.text = "30"
+    m.buttons.speed.text = "1x"
+    m.buttons.speed.caption = tr("Speed")
+    m.buttons.chapters.caption = tr("Chapters")
+    m.buttons.bookmark.caption = tr("Bookmarks")
+    m.buttons.sleep.caption = tr("Sleep timer")
+    m.buttons["stop"].caption = tr("Stop")
+    ' start on play/pause
+    m.row = 1
+    m.column = 2
+    paintFocus()
+end sub
+
+sub paintFocus()
+    for i = 1 to m.rows.count() - 1
+        for j = 0 to m.rows[i].count() - 1
+            m.buttons[m.rows[i][j]].lit = i = m.row and j = m.column
+        end for
+    end for
+    ' row 0 is the progress bar
+    if m.row = 0
+        m.bar.color = "0xFFD54FFF"
+        m.knob.blendColor = "0xFFD54FFF"
+        m.knob.width = 34
+        m.knob.height = 34
+    else
+        m.bar.color = "0xFFFFFFFF"
+        m.knob.blendColor = "0xFFFFFFFF"
+        m.knob.width = 22
+        m.knob.height = 22
+    end if
+    placeKnob()
+end sub
+
+sub placeKnob()
+    half = m.knob.width / 2
+    m.knob.translation = [980 + m.bar.width - half, 464 - half]
 end sub
 
 sub onFocus()
@@ -48,7 +102,9 @@ sub onBook()
     if book.title = invalid then return
     m.title.text = book.title
     m.author.text = book.author
+    m.series.text = book.series
     m.cover.uri = book.coverUrl
+    m.wash.uri = book.washUrl
     m.chapters = book.chapters
 end sub
 
@@ -71,16 +127,22 @@ sub onStatus()
     if last > first then fraction = (status.time - first) / (last - first)
     if fraction < 0 then fraction = 0
     if fraction > 1 then fraction = 1
-    m.bar.width = Int(1000 * fraction)
+    m.bar.width = Int(820 * fraction)
+    placeKnob()
     m.elapsed.text = playback.formatTime(status.time - first)
     m.remaining.text = "-" + playback.formatTime(last - status.time)
-    m.total.text = tr("Book") + ": " + playback.formatTime(status.time) + " / " + playback.formatTime(status.duration)
-    m.settings.text = tr("Speed") + " " + playback.speedText(status.speed) + "      " + tr("Sleep timer") + ": " + sleepText(status)
+    m.total.text = books.durationText(status.duration - status.time) + " " + tr("left")
+
+    icon = "pause"
+    if status.state = "paused" or status.state = "finished" then icon = "play"
+    m.buttons.play.icon = "pkg:/images/" + icon + ".png"
+    m.buttons.speed.text = playback.speedText(status.speed)
+    caption = tr("Sleep timer")
+    if status.sleepMode <> 0 then caption = sleepText(status)
+    m.buttons.sleep.caption = caption
 
     if status.state = "loading"
         m.state.text = tr("Loading...")
-    else if status.state = "paused"
-        m.state.text = tr("Paused")
     else if status.state = "finished"
         m.state.text = tr("Finished")
     else if status.state = "error"
@@ -134,17 +196,6 @@ sub showChapters()
     showPanel("chapters", tr("Chapters"), entries, index)
 end sub
 
-sub showMenu(focus = 0 as integer)
-    status = m.top.player.status
-    showPanel("menu", tr("Menu"), [
-        { title: tr("Playback speed") + ":  " + playback.speedText(status.speed), value: "speed" },
-        { title: tr("Sleep timer") + ":  " + sleepText(status), value: "sleep" },
-        { title: tr("Bookmarks"), value: "bookmarks" },
-        { title: tr("Add bookmark"), value: "add" },
-        { title: tr("Stop playback"), value: "stop" }
-    ], focus)
-end sub
-
 sub showSpeeds()
     entries = []
     focus = 0
@@ -182,12 +233,12 @@ sub onBookmarks(event as object)
     end if
     m.bookmarks = response.data.bookmarks
     m.bookmarks.sortBy("time")
-    entries = []
+    entries = [{ title: tr("Add bookmark here"), value: { "add": true } }]
     for each bookmark in m.bookmarks
         entries.push({ title: playback.formatTime(bookmark.time) + "   " + bookmark.title, value: bookmark })
     end for
     showPanel("bookmarks", tr("Bookmarks"), entries)
-    if entries.count() = 0 then m.panelNote.text = tr("No bookmarks yet.")
+    if m.bookmarks.count() = 0 then m.panelNote.text = tr("No bookmarks yet.")
 end sub
 
 sub addBookmark()
@@ -250,27 +301,15 @@ sub onPanelSelected()
     if m.mode = "chapters"
         player.callFunc("seekTo", value)
         closePanel()
-    else if m.mode = "menu"
-        if value = "speed"
-            showSpeeds()
-        else if value = "sleep"
-            showSleep()
-        else if value = "bookmarks"
-            loadBookmarks()
-        else if value = "add"
-            closePanel()
-            addBookmark()
-        else
-            leave()
-            player.callFunc("stopBook", invalid)
-            m.top.closed = true
-        end if
     else if m.mode = "speed"
         player.callFunc("setSpeed", value)
         closePanel()
     else if m.mode = "sleep"
         player.callFunc("setSleep", value)
         closePanel()
+    else if m.mode = "bookmarks" and value.doesExist("add")
+        closePanel()
+        addBookmark()
     else if m.mode = "bookmarks"
         m.chosen = value
         showPanel("bookmark", value.title, [
@@ -293,19 +332,43 @@ end sub
 sub panelBack()
     if m.mode = "bookmark"
         loadBookmarks()
-    else if m.mode = "speed"
-        showMenu(0)
-    else if m.mode = "sleep"
-        showMenu(1)
-    else if m.mode = "bookmarks"
-        showMenu(2)
     else
         closePanel()
     end if
 end sub
 
-function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
+' ---- controls
+
+sub press(id as string)
+    player = m.top.player
+    if id = "play"
+        player.callFunc("togglePause", invalid)
+    else if id = "back"
+        player.callFunc("skip", -10)
+    else if id = "forward"
+        player.callFunc("skip", 30)
+    else if id = "previous"
+        player.callFunc("seekTo", playback.previousChapterStart(m.chapters, player.status.time))
+    else if id = "next"
+        target = playback.nextChapterStart(m.chapters, player.status.time)
+        if target >= 0 then player.callFunc("seekTo", target)
+    else if id = "speed"
+        showSpeeds()
+    else if id = "chapters"
+        showChapters()
+    else if id = "bookmark"
+        loadBookmarks()
+    else if id = "sleep"
+        showSleep()
+    else if id = "stop"
+        leave()
+        player.callFunc("stopBook", invalid)
+        m.top.closed = true
+    end if
+end sub
+
+function onKeyEvent(key as string, isDown as boolean) as boolean
+    if not isDown then return false
     print "[ui] key "; key
     if key = "OK" and m.sincePick <> invalid
         if m.sincePick.TotalMilliseconds() < 400 then return true
@@ -314,22 +377,40 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "back" or key = "left" then panelBack()
         return true
     end if
-    player = m.top.player
-    if key = "OK" or key = "play"
-        player.callFunc("togglePause", invalid)
-    else if key = "left" or key = "replay"
-        player.callFunc("skip", -10)
-    else if key = "right"
-        player.callFunc("skip", 30)
+    if key = "OK"
+        if m.row = 0
+            press("play")
+        else
+            press(m.rows[m.row][m.column])
+        end if
+    else if key = "play"
+        press("play")
     else if key = "fastforward"
-        target = playback.nextChapterStart(m.chapters, player.status.time)
-        if target >= 0 then player.callFunc("seekTo", target)
+        press("next")
     else if key = "rewind"
-        player.callFunc("seekTo", playback.previousChapterStart(m.chapters, player.status.time))
-    else if key = "down"
-        showChapters()
+        press("previous")
+    else if key = "replay"
+        press("back")
     else if key = "up"
-        showMenu()
+        if m.row > 0 then m.row = m.row - 1
+        paintFocus()
+    else if key = "down"
+        if m.row < m.rows.count() - 1 then m.row = m.row + 1
+        paintFocus()
+    else if key = "left"
+        if m.row = 0
+            press("back")
+        else if m.column > 0
+            m.column = m.column - 1
+            paintFocus()
+        end if
+    else if key = "right"
+        if m.row = 0
+            press("forward")
+        else if m.column < m.rows[m.row].count() - 1
+            m.column = m.column + 1
+            paintFocus()
+        end if
     else if key = "back"
         ' keep playing; only stop watching
         leave()

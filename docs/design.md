@@ -21,5 +21,9 @@ Decided 2026-12-05. Reference images are in `design-refs/` (not in git: they are
 - Roku has no built-in blur. Idea to test on the device first: request a very small cover from the
   server, stretch it across the screen and darken it. Fall back to a plain gradient if it looks poor.
 
+## Covers
+Covers may be square or tall (the test books include 246x405). Always `scaleToFit`, set before the
+image address; no backing box once loaded.
+
 ## Open points for then
 - Where the mini player sits once home has a details area.

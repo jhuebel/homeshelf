@@ -1,0 +1,16 @@
+sub init()
+    m.colour = m.top.findNode("colour")
+    m.shade = m.top.findNode("shade")
+    m.colour.setCertificatesFile("common:/certs/ca-bundle.crt")
+    m.colour.initClientCertificates()
+    m.colour.observeField("loadStatus", "onLoad")
+end sub
+
+sub onUri()
+    m.colour.uri = m.top.uri
+    if m.top.uri = "" then m.shade.visible = false
+end sub
+
+sub onLoad()
+    m.shade.visible = m.colour.loadStatus = "ready"
+end sub

@@ -41,6 +41,21 @@ namespace books
         return invalid
     end function
 
+    ' "Series, Book 4" from a session's series list; several series are joined.
+    ' bookWord is passed in so it can be translated by the caller.
+    function seriesLine(series as dynamic, bookWord as string) as string
+        parts = []
+        if series = invalid then return ""
+        for each entry in series
+            if entry.name <> invalid and entry.name <> ""
+                text = entry.name
+                if entry.sequence <> invalid and entry.sequence <> "" then text = text + ", " + bookWord + " " + entry.sequence
+                parts.push(text)
+            end if
+        end for
+        return parts.join("   -   ")
+    end function
+
     ' The home shelves: books, series and authors.
     function homeShelves(shelves as dynamic) as object
         result = []

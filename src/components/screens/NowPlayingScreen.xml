@@ -8,23 +8,37 @@
   <children>
     <!-- holds focus so remote keys reach this screen; focus cannot be handed back to the screen itself -->
     <Group id="keys" focusable="true" />
-    <Poster id="cover" translation="[160,200]" width="520" height="520" loadDisplayMode="scaleToFit" />
-    <Label id="title" translation="[760,200]" width="1000" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
-    <Label id="author" translation="[760,340]" width="1000" />
-    <Label id="chapter" translation="[760,460]" width="1000" font="font:MediumBoldSystemFont" />
-    <Rectangle translation="[760,540]" width="1000" height="12" color="0x606070FF" />
-    <Rectangle id="bar" translation="[760,540]" width="0" height="12" color="0xFFFFFFFF" />
-    <Label id="elapsed" translation="[760,570]" width="500" />
-    <Label id="remaining" translation="[1260,570]" width="500" horizAlign="right" />
-    <Label id="total" translation="[760,640]" width="1000" font="font:SmallSystemFont" />
-    <Label id="state" translation="[760,700]" width="1000" wrap="true" maxLines="2" />
-    <Label id="settings" translation="[760,780]" width="1000" font="font:SmallSystemFont" color="0xFFD54FFF" />
-    <Label id="hints" translation="[160,960]" width="1600" horizAlign="center" font="font:SmallestSystemFont" />
+    <Wash id="wash" />
+    <Poster id="cover" translation="[120,160]" width="760" height="760" loadDisplayMode="scaleToFit" />
+    <Label id="title" translation="[980,130]" width="820" height="130" wrap="true" maxLines="2" vertAlign="bottom" font="font:LargeBoldSystemFont" />
+    <Label id="author" translation="[980,272]" width="820" color="0xC8C8D0FF" />
+    <Label id="series" translation="[980,316]" width="820" color="0xFFD54FFF" font="font:SmallSystemFont" />
+    <Label id="chapter" translation="[980,398]" width="820" horizAlign="center" font="font:MediumBoldSystemFont" />
+    <Rectangle id="track" translation="[980,460]" width="820" height="8" color="0xFFFFFF40" />
+    <Rectangle id="bar" translation="[980,460]" width="0" height="8" color="0xFFFFFFFF" />
+    <Poster id="knob" uri="pkg:/images/circle.png" width="22" height="22" translation="[969,453]" />
+    <Label id="elapsed" translation="[980,486]" width="240" font="font:SmallSystemFont" />
+    <Label id="total" translation="[1190,486]" width="400" horizAlign="center" font="font:SmallSystemFont" color="0xC8C8D0FF" />
+    <Label id="remaining" translation="[1560,486]" width="240" horizAlign="right" font="font:SmallSystemFont" />
+
+    <PlayerButton id="previous" translation="[1015,610]" />
+    <PlayerButton id="back" translation="[1170,610]" />
+    <PlayerButton id="play" translation="[1320,590]" size="150" primary="true" />
+    <PlayerButton id="forward" translation="[1510,610]" />
+    <PlayerButton id="next" translation="[1665,610]" />
+
+    <PlayerButton id="speed" translation="[1015,810]" size="90" />
+    <PlayerButton id="chapters" translation="[1190,810]" size="90" />
+    <PlayerButton id="bookmark" translation="[1365,810]" size="90" />
+    <PlayerButton id="sleep" translation="[1540,810]" size="90" />
+    <PlayerButton id="stop" translation="[1710,810]" size="90" />
+
+    <Label id="state" translation="[980,970]" width="820" horizAlign="center" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFD54FFF" />
     <Group id="panel" visible="false">
       <Rectangle translation="[960,0]" width="960" height="1080" color="0x181824F8" />
       <Label id="panelHeading" translation="[1040,100]" width="800" font="font:LargeBoldSystemFont" />
-      <Label id="panelNote" translation="[1040,200]" width="800" wrap="true" maxLines="2" />
-      <LabelList id="panelList" translation="[1040,200]" itemSize="[800,64]" numRows="12" />
+      <Label id="panelNote" translation="[1040,900]" width="800" wrap="true" maxLines="2" />
+      <LabelList id="panelList" translation="[1040,200]" itemSize="[800,64]" numRows="10" />
     </Group>
   </children>
 </component>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Wash" extends="Group">
+  <interface>
+    <!-- a very small version of a cover; Roku's smoothing turns it into soft colour -->
+    <field id="uri" type="string" onChange="onUri" />
+  </interface>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x101014FF" />
+    <Poster id="colour" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Poster id="shade" width="1920" height="1080" uri="pkg:/images/vignette.png" visible="false" />
+  </children>
+</component>

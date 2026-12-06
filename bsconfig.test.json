@@ -1,6 +1,6 @@
 {
   "rootDir": "src",
-  "files": ["manifest", "source/**/*.*", "components/**/*.*"],
+  "files": ["manifest", "source/**/*.*", "components/**/*.*", "images/**/*.*"],
   "stagingDir": "out/test-staging",
   "createPackage": false,
   "autoImportComponentScript": true,

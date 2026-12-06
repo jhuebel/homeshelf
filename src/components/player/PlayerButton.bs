@@ -1,0 +1,49 @@
+sub init()
+    for each id in ["circle", "glyph", "middle", "below"]
+        m[id] = m.top.findNode(id)
+    end for
+    layout()
+    paint()
+end sub
+
+sub layout()
+    size = m.top.size
+    m.circle.width = size
+    m.circle.height = size
+    inset = Int(size * 0.18)
+    m.glyph.width = size - 2 * inset
+    m.glyph.height = size - 2 * inset
+    m.glyph.translation = [inset, inset]
+    m.middle.width = size
+    m.middle.height = size
+    m.below.width = size + 80
+    m.below.translation = [-40, size + 8]
+end sub
+
+sub onIcon()
+    m.glyph.uri = m.top.icon
+end sub
+
+sub onText()
+    m.middle.text = m.top.text
+end sub
+
+sub onCaption()
+    m.below.text = m.top.caption
+end sub
+
+sub paint()
+    if m.top.lit
+        m.circle.visible = true
+        m.circle.blendColor = "0xFFFFFFFF"
+        m.glyph.blendColor = "0x101014FF"
+        m.middle.color = "0x101014FF"
+        m.below.color = "0xFFFFFFFF"
+    else
+        m.circle.visible = m.top.primary
+        m.circle.blendColor = "0xFFFFFF30"
+        m.glyph.blendColor = "0xFFFFFFFF"
+        m.middle.color = "0xFFFFFFFF"
+        m.below.color = "0xB8B8C4FF"
+    end if
+end sub

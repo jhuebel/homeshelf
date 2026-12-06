@@ -161,6 +161,15 @@ namespace tests
             m.assertInvalid(books.findInShelves(shelves, "z", 0))
         end function
 
+        @it("describes series and book number")
+        function _()
+            m.assertEqual(books.seriesLine([{ "name": "Saga", "sequence": "4" }], "Book"), "Saga, Book 4")
+            m.assertEqual(books.seriesLine([{ "name": "Saga", "sequence": invalid }], "Book"), "Saga")
+            m.assertEqual(books.seriesLine([{ "name": "A", "sequence": "1" }, { "name": "B", "sequence": "2.5" }], "Book"), "A, Book 1   -   B, Book 2.5")
+            m.assertEqual(books.seriesLine([], "Book"), "")
+            m.assertEqual(books.seriesLine(invalid, "Book"), "")
+        end function
+
         @it("tolerates missing metadata")
         function _()
             m.assertEqual(books.metadataText({ "id": "x" }, "title"), "")

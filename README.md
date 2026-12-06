@@ -13,14 +13,10 @@ Needs Node.js, and `.env` filled in (see below). Run `npm install` once.
 A deployed development build is pre-filled with the server addresses and user name, never the password.
 
 ## Player controls
-| Button | Action |
-|---|---|
-| OK / Play | pause, resume |
-| Left, Instant replay / Right | back 10 s / forward 30 s |
-| Rewind / Fast forward | previous / next chapter |
-| Down | chapter list |
-| Up | menu: speed, sleep timer, bookmarks, add bookmark, stop |
-| Back | keep playing and go back to browsing |
+Move between the on-screen buttons with the arrows and press **OK**. Select the progress bar
+(Up from the transport buttons) to skip with Left and Right. **Back** keeps playing and returns
+to browsing. These remote keys always work: **Play** pause/resume, **Rewind / Fast forward**
+previous/next chapter, **Instant replay** back 10 s.
 
 While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses, **Instant replay**
 opens the player, and **Up** past the top selects the mini player (top right).

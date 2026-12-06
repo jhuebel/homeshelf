@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A round control with an optional caption underneath. -->
+<component name="PlayerButton" extends="Group">
+  <interface>
+    <field id="size" type="integer" value="110" onChange="layout" />
+    <field id="icon" type="string" onChange="onIcon" />
+    <!-- text drawn in the middle: the seconds of a skip, or the speed -->
+    <field id="text" type="string" onChange="onText" />
+    <field id="caption" type="string" onChange="onCaption" />
+    <field id="lit" type="boolean" onChange="paint" />
+    <!-- true for the main button, which has a faint circle even when not selected -->
+    <field id="primary" type="boolean" onChange="paint" />
+  </interface>
+  <children>
+    <Poster id="circle" uri="pkg:/images/circle.png" />
+    <Poster id="glyph" />
+    <Label id="middle" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" />
+    <Label id="below" horizAlign="center" font="font:SmallestSystemFont" />
+  </children>
+</component>
