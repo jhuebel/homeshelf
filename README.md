@@ -89,6 +89,15 @@ Node.js and Python 3 (the helper script uses only the standard library).
 The art (icons, avatars, splash) is drawn by `python3 tools/make_avatars.py` (needs Pillow) and
 `tools/make_art.py`.
 
+## Branching
+Homeshelf follows git flow.
+- `main` holds released code only. Every commit on it is a release and is tagged `vX.Y.Z`.
+- `develop` is where finished work comes together for the next release.
+- `feature/<name>` branches start from `develop` and merge back into it with `git merge --no-ff`.
+- `release/X.Y.Z` branches start from `develop` to bump the version and fix last problems.
+  They merge into `main` (tagged `vX.Y.Z`, with the release zip attached on GitHub) and back into `develop`.
+- `hotfix/X.Y.Z` branches start from `main` for urgent fixes and merge into both `main` and `develop`.
+
 ## Project notes
 - `docs/device-findings.md`: what was measured on a real Roku (playback, seeking, speed, screensaver)
   and the pitfalls found along the way.
