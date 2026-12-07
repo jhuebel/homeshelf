@@ -60,8 +60,6 @@ If you enjoy Homeshelf, you can support its development:
 | **Who is listening?** with a picture and optional PIN for each user | **Sign in** (Add user) with the server, user name and password |
 | ![Remove user](docs/screenshots/remove-user.jpg) | ![Switch user](docs/screenshots/switch-user.jpg) |
 | **Remove a user** by pressing * on them | **Switch user** while a book plays: it stops and your place is saved |
-| ![Library picker](docs/screenshots/library-picker.jpg) | |
-| **Library picker**: choose another library (shown when you can see more than one) | |
 
 User names and servers in the screenshots are examples, and the book covers belong to their respective owners.
 
