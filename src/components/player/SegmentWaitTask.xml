@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SegmentWaitTask" extends="Task">
+  <interface>
+    <!-- the playlist of a server-made stream, and the time in the book where playing will begin -->
+    <field id="playlistUrl" type="string" />
+    <field id="offset" type="float" value="0" />
+    <!-- echoed back in the result so a late answer for an old request can be told apart -->
+    <field id="ticket" type="integer" value="0" />
+    <!-- { ticket, ok }: ok is false when the first piece never turned up in time -->
+    <field id="result" type="assocarray" alwaysNotify="true" />
+  </interface>
+</component>

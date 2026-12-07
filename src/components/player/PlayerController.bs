@@ -12,6 +12,9 @@ sub init()
     m.video = invalid
     m.session = invalid
     m.generation = 0
+    m.waiter = invalid
+    m.ticket = 0
+    m.pending = invalid
     m.syncEvery = 15
     m.speed = 1.0
     m.speedItem = ""
@@ -32,6 +35,7 @@ sub resetBook()
     m.stalled = 0
     m.reloaded = false
     m.transcode = false
+    m.preparing = false
     m.chapters = []
     m.reloadOnResume = false
     m.pausedAt = 0
@@ -278,6 +282,7 @@ end sub
 ' ---- player
 
 sub removeVideo()
+    cancelWait()
     if m.video = invalid then return
     m.video.unobserveField("state")
     m.video.control = "stop"
@@ -301,10 +306,55 @@ sub load(time as float)
     m.reloadOnResume = false
     m.speedApplied = false
 
+    m.pending = {
+        "url": playback.mediaUrl(m.session.baseUrl, m.session.id, track),
+        "format": playback.streamFormat(textOr(track.mimeType, "")),
+        "offset": place.offset
+    }
+    m.state = "loading"
+    m.stalled = 0
+    ' A stream the server makes starts with its first piece missing; wait until it exists.
+    if playback.isStream(track)
+        m.preparing = true
+        m.ticket = m.ticket + 1
+        m.waiter = CreateObject("roSGNode", "SegmentWaitTask")
+        m.waiter.playlistUrl = m.pending.url
+        m.waiter.offset = place.offset
+        m.waiter.ticket = m.ticket
+        m.waiter.observeField("result", "onFirstPiece")
+        m.waiter.control = "RUN"
+        publish()
+        return
+    end if
+    startVideo()
+end sub
+
+sub cancelWait()
+    m.preparing = false
+    m.ticket = m.ticket + 1
+    if m.waiter <> invalid
+        m.waiter.unobserveField("result")
+        m.waiter.control = "STOP"
+        m.waiter = invalid
+    end if
+end sub
+
+sub onFirstPiece(event as object)
+    result = event.getData()
+    if result.ticket <> m.ticket or m.pending = invalid then return
+    ' start anyway when it never turned up: the player's own recovery takes over from here
+    m.waiter = invalid
+    m.preparing = false
+    startVideo()
+end sub
+
+' Create the player for what load() set up.
+sub startVideo()
     content = CreateObject("roSGNode", "ContentNode")
-    content.url = playback.mediaUrl(m.session.baseUrl, m.session.id, track)
-    content.streamFormat = playback.streamFormat(textOr(track.mimeType, ""))
-    if place.offset >= 1 then content.playStart = Int(place.offset)
+    content.url = m.pending.url
+    content.streamFormat = m.pending.format
+    if m.pending.offset >= 1 then content.playStart = Int(m.pending.offset)
+    m.pending = invalid
 
     ' Video rather than Audio because only Video can change playback speed. Kept off screen.
     m.video = m.top.createChild("Video")
@@ -345,7 +395,7 @@ sub onVideoState()
         return
     else if state = "error"
         print "[player] error "; m.video.errorCode
-        recover()
+        recover(m.video.errorCode)
         return
     end if
     publish()
@@ -381,8 +431,11 @@ sub onFileFinished()
     publish()
 end sub
 
-' First retry with a new session, then ask the server to transcode, then give up.
-sub recover()
+' First retry with a new session, then ask the server to transcode, then give up. Error -5 means
+' the player cannot read this file, so asking again for the same file is pointless: go straight
+' to a transcode.
+sub recover(code = 0 as integer)
+    if code = -5 and not m.transcode and m.retries < 1 then m.retries = 1
     m.retries = m.retries + 1
     if m.retries > 2
         fail("playback")
@@ -450,5 +503,5 @@ sub publish()
     if m.session <> invalid and m.trackIndex <> invalid
         if m.trackIndex >= 0 and m.trackIndex < m.session.tracks.count() then badges = playback.badges(m.session.tracks[m.trackIndex]).join("|")
     end if
-    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId, "speed": m.speed, "sleepMode": m.sleepMode, "sleepLeft": m.sleepLeft, "badges": badges }
+    m.top.status = { "state": m.state, "time": m.time, "duration": m.duration, "error": m.error, "itemId": m.itemId, "speed": m.speed, "sleepMode": m.sleepMode, "sleepLeft": m.sleepLeft, "badges": badges, "preparing": m.preparing }
 end sub

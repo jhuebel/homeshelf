@@ -8,6 +8,12 @@ One device and two books; treat as observations, not guarantees.
 - 126-file MP3 book: files hand over on `finished`, with about 0.9 s before the next one plays.
   To try: a playlist (`contentIsPlaylist`) to shorten the gap.
 - HLS transcode of the m4b plays and seeks (about 0.4 s). No transcode-only format was available.
+- Very large audiobook files can fail to play directly with error -5: the player cannot open a file
+  whose index (the `moov` section of an m4b) is many megabytes. One that worked had a 3.8 MB index, ones
+  that failed had 5.8 MB and 12.5 MB. A mono 22 kHz or optimized copy plays directly.
+- The server answers a transcode request with the playlist at once, but the first segment returns 404
+  until ffmpeg has made it: 1 to 2 s for a small book, about 12 s for a very large one. The player gives
+  up on a 404, so the app waits for that segment before it starts the player.
 - `/public/session/:id/track/:index` and `/hls/...` answered without a token.
 
 ## Playback speed
