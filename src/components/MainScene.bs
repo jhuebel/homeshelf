@@ -67,7 +67,8 @@ sub openPendingLink()
     id = m.pendingLink
     m.pendingLink = invalid
     popToHome()
-    navigate({ "screen": "detail", "itemId": id })
+    ' a voice request or link means "play this": start the book where the listener left off
+    navigate({ "screen": "play", "itemId": id, "resumeAt": -1 })
 end sub
 
 ' ---- low memory
@@ -616,6 +617,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' the open sidebar handles its own keys; nothing behind it should react
     if m.sidebar.visible
         if key = "play" and playerActive() then m.player.callFunc("togglePause", invalid)
+        if key = "replay" and playerActive() then m.player.callFunc("skip", -10)
         return true
     end if
     if key = "left" and canOpenSidebar()
@@ -641,8 +643,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.player.callFunc("togglePause", invalid)
             return true
         else if key = "replay"
-            m.mini.highlighted = false
-            openPlayer()
+            ' Roku's instant replay button always steps back a few seconds
+            m.player.callFunc("skip", -10)
             return true
         end if
     end if
