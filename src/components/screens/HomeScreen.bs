@@ -9,7 +9,6 @@ sub init()
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.cover.initClientCertificates()
     ' wait for scrolling to pause before loading a cover and colour
     m.settle.observeField("fire", "showDetails")
     m.rows.observeField("rowItemFocused", "onFocusMoved")

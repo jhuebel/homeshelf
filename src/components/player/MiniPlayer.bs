@@ -12,7 +12,6 @@ sub init()
     m.detail.font = small
     m.detail.color = "0xC8C8D0FF"
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.cover.initClientCertificates()
     m.paused = false
     m.wired = false
     paintFocus()

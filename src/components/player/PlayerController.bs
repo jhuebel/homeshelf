@@ -363,7 +363,6 @@ sub startVideo()
     m.video.height = 16
     m.video.enableUI = false
     m.video.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.video.initClientCertificates()
     m.video.content = content
     m.video.observeField("state", "onVideoState")
     m.state = "loading"

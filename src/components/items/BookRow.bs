@@ -5,7 +5,6 @@ sub init()
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.cover.initClientCertificates()
 end sub
 
 sub onContent()

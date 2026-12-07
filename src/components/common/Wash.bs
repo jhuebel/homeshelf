@@ -2,7 +2,6 @@ sub init()
     m.colour = m.top.findNode("colour")
     m.shade = m.top.findNode("shade")
     m.colour.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.colour.initClientCertificates()
     m.colour.observeField("loadStatus", "onLoad")
 end sub
 

@@ -12,7 +12,6 @@ sub init()
         m[id] = m.top.findNode(id)
     end for
     m.cover.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.cover.initClientCertificates()
     ' the time, shown big when no book is loaded
     m.timeFont = CreateObject("roSGNode", "Font")
     m.timeFont.uri = "font:BoldSystemFontFile"
