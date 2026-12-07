@@ -48,6 +48,8 @@ sub onStatus()
     text = playback.formatTime(status.time) + " / " + playback.formatTime(status.duration)
     if status.state = "paused"
         text = tr("Paused") + "   -   " + text
+    else if status.state = "loading" and status.preparing = true
+        text = tr("Preparing...") + "   -   " + text
     else if status.state = "loading"
         text = tr("Loading...") + "   -   " + text
     else if status.state = "finished"

@@ -68,6 +68,34 @@ namespace tests
             m.assertEqual(Int(playback.locate(m.tracks, 999).offset), 49)
         end function
 
+        @describe("server-made streams")
+
+        @it("tells a stream from an original file")
+        function _()
+            m.assertTrue(playback.isStream({ "contentUrl": "/hls/abc/output.m3u8" }))
+            m.assertFalse(playback.isStream({ "contentUrl": "/api/items/x/file/1" }))
+            m.assertFalse(playback.isStream({ "index": 1 }))
+        end function
+
+        @it("finds the segment that holds a time")
+        function _()
+            list = "#EXTM3U" + Chr(10) + "#EXTINF:6," + Chr(10) + "output-0.ts" + Chr(13) + Chr(10) + "#EXTINF:6," + Chr(10) + "output-1.ts" + Chr(10) + "#EXTINF:2.5," + Chr(10) + "output-2.ts" + Chr(10) + "#EXT-X-ENDLIST" + Chr(10)
+            m.assertEqual(playback.segmentAt(list, 0), "output-0.ts")
+            m.assertEqual(playback.segmentAt(list, 5.9), "output-0.ts")
+            m.assertEqual(playback.segmentAt(list, 6), "output-1.ts")
+            m.assertEqual(playback.segmentAt(list, 13), "output-2.ts")
+            m.assertEqual(playback.segmentAt(list, 999), "output-2.ts")
+            m.assertEqual(playback.segmentAt(list, -3), "output-0.ts")
+            m.assertEqual(playback.segmentAt("", 0), "")
+            m.assertEqual(playback.segmentAt("#EXTM3U", 0), "")
+        end function
+
+        @it("builds the address of a segment beside its playlist")
+        function _()
+            m.assertEqual(playback.siblingUrl("https://a.example/hls/s1/output.m3u8", "output-3.ts"), "https://a.example/hls/s1/output-3.ts")
+            m.assertEqual(playback.siblingUrl("https://a.example/hls/s1/output.m3u8", "https://b.example/x.ts"), "https://b.example/x.ts")
+        end function
+
         @describe("chapters")
 
         @it("finds the current and next chapter")

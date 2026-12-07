@@ -1,0 +1,48 @@
+' When the server makes a stream for a book it answers with the playlist at once, but the first
+' piece of audio only exists after its converter has run: a few seconds for most books, longer
+' for a very big one. Asking too early gets "not found" and the player gives up. This waits for
+' that first piece, then tells the player it can start.
+import "pkg:/source/lib/Playback.bs"
+
+sub init()
+    m.top.functionName = "waitForPiece"
+end sub
+
+sub waitForPiece()
+    started = CreateObject("roTimespan")
+    segment = ""
+    ok = false
+    ' about a minute at most; the player's own recovery deals with anything slower
+    while started.TotalMilliseconds() < 60000
+        if segment = ""
+            reply = fetch(m.top.playlistUrl)
+            if reply.status = 200 then segment = playback.segmentAt(reply.body, m.top.offset)
+        end if
+        if segment <> ""
+            reply = fetch(playback.siblingUrl(m.top.playlistUrl, segment))
+            if reply.status = 200
+                ok = true
+                exit while
+            end if
+        end if
+        sleep(1000)
+    end while
+    print "[player] first piece "; ok; " after "; started.TotalMilliseconds(); " ms"
+    m.top.result = { "ticket": m.top.ticket, "ok": ok }
+end sub
+
+function fetch(url as string) as object
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.SetMessagePort(port)
+    transfer.SetUrl(url)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.RetainBodyOnError(true)
+    if transfer.AsyncGetToString()
+        msg = wait(10000, port)
+        if type(msg) = "roUrlEvent" then return { "status": msg.GetResponseCode(), "body": msg.GetString() }
+        transfer.AsyncCancel()
+    end if
+    return { "status": 0, "body": "" }
+end function
