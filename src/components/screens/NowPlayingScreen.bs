@@ -171,7 +171,9 @@ sub onStatus()
     if status.sleepMode <> 0 then caption = sleepText(status)
     m.buttons.sleep.caption = caption
 
-    if status.state = "loading"
+    if status.state = "loading" and status.preparing = true
+        m.state.text = tr("Preparing the book...")
+    else if status.state = "loading"
         m.state.text = tr("Loading...")
     else if status.state = "finished"
         m.state.text = tr("Finished")

@@ -105,6 +105,42 @@ namespace playback
         return "mp4"
     end function
 
+    ' Is this track a server-made stream (an HLS playlist) rather than the original file?
+    function isStream(track as object) as boolean
+        return track.contentUrl <> invalid and Instr(1, track.contentUrl, ".m3u8") > 0
+    end function
+
+    ' The segment of an HLS playlist that holds this time, such as "output-3.ts", or "" when the
+    ' playlist has none. The server makes segments on demand, so this is the one to wait for.
+    function segmentAt(playlist as string, offset as float) as string
+        if offset < 0 then offset = 0
+        lines = playlist.split(Chr(10))
+        passed = 0.0
+        duration = 0.0
+        last = ""
+        for each raw in lines
+            line = raw.trim()
+            if Left(line, 8) = "#EXTINF:"
+                duration = Val(Mid(line, 9))
+            else if line <> "" and Left(line, 1) <> "#"
+                last = line
+                if offset < passed + duration then return line
+                passed = passed + duration
+            end if
+        end for
+        return last
+    end function
+
+    ' The address of a file that sits beside a playlist, such as one of its segments.
+    function siblingUrl(playlistUrl as string, name as string) as string
+        if Left(name, 4) = "http" then return name
+        cut = 0
+        for i = 1 to playlistUrl.len()
+            if Mid(playlistUrl, i, 1) = "/" then cut = i
+        end for
+        return Left(playlistUrl, cut) + name
+    end function
+
     function mediaUrl(baseUrl as string, sessionId as string, track as object) as string
         ' transcodes carry their own playlist address; original files use the public session route
         if track.contentUrl <> invalid and Instr(1, track.contentUrl, ".m3u8") > 0
