@@ -1,7 +1,6 @@
 sub init()
     m.poster = m.top.findNode("poster")
     m.poster.setCertificatesFile("common:/certs/ca-bundle.crt")
-    m.poster.initClientCertificates()
     m.title = m.top.findNode("title")
     m.placeholder = m.top.findNode("placeholder")
     for each id in ["barBack", "barFill", "check"]

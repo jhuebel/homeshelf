@@ -37,7 +37,6 @@ function fetch(url as string) as object
     transfer.SetMessagePort(port)
     transfer.SetUrl(url)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    transfer.InitClientCertificates()
     transfer.RetainBodyOnError(true)
     if transfer.AsyncGetToString()
         msg = wait(10000, port)

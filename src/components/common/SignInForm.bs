@@ -88,17 +88,50 @@ sub onSelect()
     dialog.textEditBox.secureMode = m.editing.secret
     dialog.textEditBox.cursorPosition = dialog.text.len()
     dialog.buttons = [tr("OK"), tr("Cancel")]
+    ' Roku can offer the email of the user's Roku account, if they choose to share it
+    m.rokuButton = -1
+    if m.editing.key = "username"
+        dialog.buttons = [tr("OK"), tr("Use my Roku email"), tr("Cancel")]
+        m.rokuButton = 1
+    end if
     dialog.observeField("buttonSelected", "onDialogButton")
     m.top.getScene().dialog = dialog
 end sub
 
 sub onDialogButton(event as object)
     dialog = event.getRoSGNode()
-    if dialog.buttonSelected = 0
+    chosen = dialog.buttonSelected
+    if chosen = 0
         m.values[m.editing.key] = dialog.text
         render()
+    else if chosen = m.rokuButton
+        askRokuEmail()
     end if
     dialog.close = true
+end sub
+
+' Ask Roku for the account email. Roku shows its own permission screen; nothing is kept, and
+' the address only fills the User name box. The user can change it before signing in.
+sub askRokuEmail()
+    m.store = CreateObject("roSGNode", "ChannelStore")
+    m.store.observeField("userData", "onRokuEmail")
+    m.store.requestedUserData = "email"
+    m.store.command = "getUserData"
+end sub
+
+sub onRokuEmail(event as object)
+    data = event.getData()
+    m.store.unobserveField("userData")
+    m.store = invalid
+    email = ""
+    if data <> invalid and data.email <> invalid then email = data.email
+    if email = ""
+        m.status.text = tr("No email was shared.")
+        return
+    end if
+    m.values["username"] = email
+    m.status.text = tr("Your Roku email is filled in. Change it if your Audiobookshelf user name is different.")
+    render()
 end sub
 
 sub submit()
