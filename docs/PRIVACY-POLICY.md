@@ -38,6 +38,14 @@ Your server's owner can see this, as they can for any Audiobookshelf app. Whethe
 is encrypted depends on the address you use; Homeshelf warns you when you enter a plain `http`
 address, because your password and token could then be read on the network.
 
+## Your Roku email, only if you ask for it
+On the sign-in screen, the User name box has an optional button, "Use my Roku email". If you press
+it, Roku shows its own permission screen asking whether to share the email address of your Roku
+account with Homeshelf. If you agree, the address is filled into the User name box so you do not
+have to type it, and you can change it before signing in. Homeshelf does not save it, and it is
+sent only if you then sign in with it, and then only to your Audiobookshelf server as your user
+name. If you do not press the button, or decline, the app never asks Roku for it.
+
 ## What the app does not do
 Homeshelf does not collect or send analytics, crash reports, advertising identifiers or location,
 does not use third-party services, and does not share anything with the developer or any other

@@ -13,6 +13,11 @@ sub Main(args as dynamic)
     memory = CreateObject("roAppMemoryMonitor")
     memory.setMessagePort(port)
     memory.enableMemoryWarningEvent(true)
+    print "[memory] limit "; FormatJson(memory.getChannelMemoryLimit()); " used "; memory.getMemoryLimitPercent(); "% free "; FormatJson(memory.getChannelAvailableMemory())
+    ' the device also reports when the whole system is short of memory
+    deviceInfo = CreateObject("roDeviceInfo")
+    deviceInfo.setMessagePort(port)
+    deviceInfo.enableLowGeneralMemoryEvent(true)
 
     ' messages from Roku while the app runs, such as a voice request to open a book
     input = CreateObject("roInput")
@@ -29,6 +34,13 @@ sub Main(args as dynamic)
         if kind = "roAppMemoryMonitorEvent"
             print "[memory] low memory warning"
             scene.lowMemory = true
+        end if
+        if kind = "roDeviceInfoEvent"
+            level = msg.getInfo().generalMemoryLevel
+            if level <> invalid and level <> "normal"
+                print "[memory] system memory is "; level
+                scene.lowMemory = true
+            end if
         end if
         if kind = "roInputEvent"
             id = deeplink.itemIdOf(msg.getInfo())
