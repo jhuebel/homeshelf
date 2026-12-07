@@ -41,7 +41,7 @@ If you enjoy Homeshelf, you can support its development:
 - **Switch user** and **Sign out** ask first when a book is playing, then stop it and save your place.
 - A sidebar (press **Left**) with your library, browsing, your stats, settings and account.
   With more than one library, the top row shows the current one and opens a list to switch.
-- Opens a book when Roku asks for it, from a voice request or a link.
+- Plays a book when Roku asks for it, from a voice request or a link.
 
 ## Screenshots
 | | |
