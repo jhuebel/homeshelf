@@ -73,12 +73,14 @@ to browsing. These remote keys always work: **Play** pause/resume, **Rewind / Fa
 previous/next chapter, **Instant replay** back 10 s.
 
 While browsing with a book playing, a mini player is shown in the top-right corner: **Play** pauses,
-**Instant replay** opens the player, and **Up** past the top selects the mini player.
+**Instant replay** goes back 10 s, and **Up** past the top selects the mini player (then **OK**
+opens the player).
 
 ## Install on your Roku
-Homeshelf will be submitted to the public Roku Channel Store soon. Until it's approved, you can
-install it by **sideloading**, which needs a Roku in developer mode (free, and it doesn't affect
-your other channels).
+Homeshelf has been submitted to the public Roku Channel Store and is **pending Roku's review**, so it
+can't be installed from the store yet. Once it is approved, this page will say so and link to it.
+Until then, you can install it by **sideloading**, which needs a Roku in developer mode (free, and
+it doesn't affect your other channels).
 
 1. **Turn on developer mode.** On the Roku remote press Home three times, Up twice, then
    Right, Left, Right, Left, Right. Enable the installer, set a password, and note the Roku's
