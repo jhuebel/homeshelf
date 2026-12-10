@@ -77,10 +77,13 @@ While browsing with a book playing, a mini player is shown in the top-right corn
 opens the player).
 
 ## Install on your Roku
-Homeshelf has been submitted to the public Roku Channel Store and is **pending Roku's review**, so it
-can't be installed from the store yet. Once it is approved, this page will say so and link to it.
-Until then, you can install it by **sideloading**, which needs a Roku in developer mode (free, and
-it doesn't affect your other channels).
+Homeshelf is available in the
+[Roku Channel Store](https://channelstore.roku.com/details/e13d0ca6d024b11ebef6b67e730a0b49:a5e1b27a6d111bb6ba01847a64f9260b/homeshelf).
+Add it from that page, or search for **Homeshelf** in the store on your Roku.
+
+### Sideloading
+You can also install a release by hand, which needs a Roku in developer mode (free, and it doesn't
+affect your other channels).
 
 1. **Turn on developer mode.** On the Roku remote press Home three times, Up twice, then
    Right, Left, Right, Left, Right. Enable the installer, set a password, and note the Roku's
